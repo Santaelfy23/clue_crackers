@@ -167,6 +167,20 @@ svg.qchart{width:100%;max-width:420px;display:block;margin:0 auto}
 .fi.done{opacity:.7}.fi.cur{border-color:var(--btn);background:color-mix(in srgb,var(--btn) 10%,var(--desk))}
 .folder.locked{opacity:.5}.folder.focuscase{border-color:var(--btn)}
 .dexpr{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;justify-content:center;font-size:1.4rem;padding:8px 0}
+.ticks{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:5px;margin:8px 0}
+.tk{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--raised);color:var(--fg);font-weight:700;font-size:.95rem;padding:2px}
+.tk small{font-size:.8rem;min-height:1em}
+.tk.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--raised))}
+.tk.bad{border-color:var(--stamp);color:var(--muted)}
+.tk.run{outline:3px solid var(--manila);outline-offset:1px}
+.vbox{position:relative;max-width:420px;margin:8px auto}
+.vpic svg{display:block;width:100%;max-width:420px;height:auto;margin:8px auto}
+.vin{position:absolute;transform:translate(-50%,-50%);width:52px;height:40px;text-align:center;font-size:1.15rem;font-weight:700;border:2px dashed var(--line);border-radius:8px;background:var(--raised);color:var(--fg)}
+.vin:focus{outline:3px solid var(--manila);border-style:solid}
+.bpic{text-align:center}.bsvg{width:100%;height:auto;display:block;margin:4px auto}
+.pyrs{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:flex-end;margin:6px 0}
+.pyl{display:grid;justify-items:center;gap:2px;min-width:60px}.psvg{height:auto;display:block}
+.solved{display:grid;gap:4px}.solved ol{margin:0;padding-left:1.3em;display:grid;gap:4px}
 .dbox{width:44px;height:50px;border:2px dashed var(--line);border-radius:8px;background:var(--raised);font-size:1.4rem;font-weight:700;color:var(--fg)}
 .dbox.filled{border-style:solid;border-color:var(--btn);color:var(--manila)}
 .dbox.sup{width:32px;height:34px;font-size:1rem;margin-left:-4px;margin-top:-6px}
@@ -1463,13 +1477,440 @@ const DIGIT_CASES=[{
   fromTest:"From her Pretest Plus mock: the largest product, smallest powers, division boxes and brackets questions.",
   evidence:"The safe's note says: “The code is 6(3 + 7).” The thief's locker number matches the code."
 }];
+/* ----- Coin Counter and Venn Vault: from her maths paper (Q4 coins, Q5 canteen) ----- */
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+function coinTable(coins,M){const ok=Array(M+1).fill(false);ok[0]=true;for(let n=1;n<=M;n++)ok[n]=coins.some(c=>n>=c&&ok[n-c]);return ok}
+function coinWay(coins,n){const best=Array(n+1).fill(null);best[0]=[];
+  for(let x=1;x<=n;x++)for(const c of coins)if(x>=c&&best[x-c]&&(!best[x]||best[x-c].length+1<best[x].length))best[x]=best[x-c].concat(c);
+  return best[n]?best[n].slice().sort((a,b)=>b-a):null}
+function coinFacts(coins){const s=Math.min(...coins),M=160,ok=coinTable(coins,M);let run=0,start=-1;
+  for(let n=1;n<=M;n++){if(ok[n]){run++;if(run===s){start=n-s+1;break}}else run=0}
+  if(start<0) return null;
+  const bad=[];for(let n=1;n<start;n++)if(!ok[n])bad.push(n);
+  if(!bad.length) return null;
+  return {ok,start,bad,ans:bad[bad.length-1],s}}
+const COIN_THEMES=[
+ {intro:l=>`In Strangaria, the only coins are worth <b>${l}</b> strangs.`,u:n=>n+" strangs",big:"What is the LARGEST amount that can <u>not</u> be paid exactly?",which:"Which of these amounts can <u>not</u> be paid exactly?",count:"How many different amounts can <u>not</u> be paid exactly?",thing:"coin"},
+ {intro:l=>`A sweet machine only takes <b>${l}p</b> coins, and it never gives change.`,u:n=>n+"p",big:"What is the LARGEST price you can <u>not</u> pay exactly?",which:"Which of these prices can you <u>not</u> pay exactly?",count:"How many different prices can you <u>not</u> pay exactly?",thing:"coin"},
+ {intro:l=>`The post office on Puzzle Island only sells stamps worth <b>${l}p</b>.`,u:n=>n+"p",big:"What is the LARGEST postage you can <u>not</u> make exactly with these stamps?",which:"Which of these postage amounts can you <u>not</u> make exactly?",count:"How many different postage amounts can you <u>not</u> make exactly?",thing:"stamp"},
+ {intro:l=>`Chicken nuggets come in boxes of <b>${l}</b>.`,u:n=>n+" nuggets",big:"What is the LARGEST number of nuggets you can <u>not</u> buy exactly?",which:"Which of these numbers of nuggets can you <u>not</u> buy exactly?",count:"How many different numbers of nuggets can you <u>not</u> buy exactly?",thing:"box"}
+];
+function pickCoins(level){
+  for(let t=0;t<400;t++){
+    if(level===1){const P=[[2,5],[3,5],[3,4],[2,7],[3,7],[4,5],[2,9],[3,8],[4,7],[5,6],[3,10],[2,11]];const c=P[rnd(P.length)];return {coins:c,extra:null}}
+    if(level===2){const a=3+rnd(5),b=a+1+rnd(5);if(b>9||gcd(a,b)!==1||a*b-a-b>40)continue;
+      const opts=[2*a,2*b,a+b].filter(x=>x!==b);const e=opts[rnd(opts.length)];
+      return {coins:[a,b,e].sort((x,y)=>x-y),extra:{e,how:e===a+b?`${a} + ${b}`:e===2*a?`${a} + ${a}`:`${b} + ${b}`}}}
+    const a=3+rnd(5),b=a+1+rnd(6),c=b+1+rnd(10);
+    if(b%a===0||gcd(gcd(a,b),c)!==1||coinTable([a,b],c)[c])continue;
+    const f=coinFacts([a,b,c]);if(!f||f.ans<=c||f.ans>50)continue;
+    return {coins:[a,b,c],extra:null}
+  }
+  return {coins:[5,7,10],extra:{e:10,how:"5 + 5"}}
+}
+function genCoins(level){level=level||1;
+  for(let t=0;t<60;t++){
+    const {coins,extra}=pickCoins(level), f=coinFacts(coins); if(!f) continue;
+    const T=COIN_THEMES[rnd(COIN_THEMES.length)], u=T.u, s=f.s;
+    const l=listNames(coins.map(String));
+    const kinds=level===1?["big","big","which"]:level===2?["big","big","which","count"]:["big","big","count"];
+    const kind=kinds[rnd(kinds.length)];
+    const canMsg=v=>{const w=coinWay(coins,v);return `${u(v)} CAN be made: ${w.join(" + ")} = ${v}. Tick it ✓ and keep going.`};
+    const runTxt=`${u(f.start)} to ${u(f.start+s-1)} are ${s} ticks in a row (the smallest ${T.thing} is ${s}), so every bigger amount works too: just add another ${s}`;
+    const exNote=extra?` The ${extra.e} doesn't help at all: ${extra.e} = ${extra.how}, which you could already make.`:"";
+    let ans, cands=[], q;
+    if(kind==="big"){
+      ans=f.ans;
+      const second=f.bad.length>1?f.bad[f.bad.length-2]:null;
+      const pool=[ans+1,ans+2,coins[0]*coins[1],ans+s,ans-1].filter(v=>v>0&&v!==ans&&v!==second);
+      cands=[...(second?[second]:[]),...shuffle([...new Set(pool)])].slice(0,3);
+      q=T.big;
+    } else if(kind==="which"){
+      const big=f.bad.filter(v=>v>s);if(!big.length) continue;
+      ans=big[big.length-1-rnd(Math.min(2,big.length))];
+      const near=[];for(let v=Math.max(s+1,ans-6);v<=ans+6;v++)if(v!==ans&&f.ok[v])near.push(v);
+      if(near.length<3) continue;
+      cands=shuffle(near).slice(0,3);
+      q=T.which;
+    } else {
+      ans=f.bad.length;
+      cands=[ans-1,ans+1,f.ans].filter(v=>v>0&&v!==ans);
+      if(new Set(cands).size<3) cands=[ans-1,ans+1,ans+2].filter(v=>v>0);
+      q=T.count;
+    }
+    const vals=shuffle([ans,...cands.slice(0,3)]);
+    if(new Set(vals).size!==4) continue;
+    const opts=vals.map(v=>kind==="count"?String(v):u(v)), a=vals.indexOf(ans);
+    const badList=f.bad.join(", ");
+    const why=vals.map(v=>{
+      if(v===ans) return null;
+      if(kind==="count") return `Count the unticked numbers again. The amounts you can't make are: ${badList}. That's ${f.bad.length}.`;
+      if(v<=160&&f.ok[v]) return canMsg(v);
+      if(f.bad.includes(v)) return `${u(v)} can't be made, but it isn't the LARGEST. Keep ticking: ${u(f.ans)} can't be made either.`;
+      return "Not quite. List and tick from 1 upwards.";
+    });
+    const N=Math.min(60,f.start+s+2);
+    const explain=kind==="count"
+      ?`List and tick. The amounts you can't make are ${badList}. ${runTxt}. So there are ${f.bad.length} amounts you can't make.${exNote}`
+      :kind==="which"
+      ?`${u(ans)} can't be made with ${l}: try each ${T.thing} and nothing adds up to ${ans}. The others can: ${vals.filter(v=>v!==ans).map(v=>`${v} = ${coinWay(coins,v).join(" + ")}`).join("; ")}.${exNote}`
+      :`List and tick. Can't make: ${badList}. ${runTxt}. The biggest number left unticked is ${u(ans)}.${exNote}`;
+    return {gen:true,kind:"coins",
+      q:`<p>${T.intro(l)}</p><p class="ask">${q}</p>`,
+      opts,a,why,
+      board:{type:"ticks",N,s,coins,unit:T.thing},
+      clues:[`Don't guess! List the numbers 1, 2, 3… and tick ✓ each one you CAN make with ${l}.`,
+        extra?`Does the ${extra.e} help? ${extra.e} = ${extra.how}. And look for ${s} ticks in a row: then you can stop.`:`Look for ${s} ticks in a row (the smallest ${T.thing} is ${s}). Once you have that, you can stop. Every bigger amount works.`,
+        kind==="count"?`The run of ${s} ticks starts at ${f.start}. Count the unticked numbers before it.`:`The run of ${s} ticks starts at ${f.start}. Which numbers before it are still unticked?`],
+      explain};
+  }
+}
+
+const VENN_THEMES=[
+ {who:"children had lunch in the canteen",A:"had chicken",B:"had pudding",Aw:"Chicken",Bw:"Pudding",also:"had pudding",nei:"had neither chicken nor pudding",bothP:"had both chicken and pudding",
+  q:{aonly:"How many children had chicken but NO pudding?",bonly:"How many children had pudding but NO chicken?",btot:"How many children had pudding <u>in total</u>?",one:"How many children had exactly ONE of chicken or pudding?",notb:"How many children did <u>not</u> have pudding?",both:"How many children had BOTH chicken and pudding?",nei:"How many children had neither?"}},
+ {who:"children in Year 6 were asked about sport",A:"play football",B:"play tennis",Aw:"Football",Bw:"Tennis",also:"play tennis",nei:"play neither sport",bothP:"play both sports",
+  q:{aonly:"How many children play football but NOT tennis?",bonly:"How many children play tennis but NOT football?",btot:"How many children play tennis <u>altogether</u>?",one:"How many children play exactly ONE of the two sports?",notb:"How many children do <u>not</u> play tennis?",both:"How many children play BOTH sports?",nei:"How many children play neither sport?"}},
+ {who:"people visited the café",A:"ordered tea",B:"ordered coffee",Aw:"Tea",Bw:"Coffee",also:"ordered coffee",nei:"ordered neither",bothP:"ordered both tea and coffee",
+  q:{aonly:"How many people ordered tea but NO coffee?",bonly:"How many people ordered coffee but NO tea?",btot:"How many people ordered coffee <u>in total</u>?",one:"How many people ordered exactly ONE of tea or coffee?",notb:"How many people did <u>not</u> order coffee?",both:"How many people ordered BOTH tea and coffee?",nei:"How many people ordered neither?"}},
+ {who:"children are in Class 6P",A:"have a dog",B:"have a cat",Aw:"Dog",Bw:"Cat",also:"have a cat",nei:"have neither a dog nor a cat",bothP:"have both a dog and a cat",
+  q:{aonly:"How many children have a dog but NO cat?",bonly:"How many children have a cat but NO dog?",btot:"How many children have a cat <u>altogether</u>?",one:"How many children have exactly ONE of a dog or a cat?",notb:"How many children do <u>not</u> have a cat?",both:"How many children have BOTH a dog and a cat?",nei:"How many children have neither pet?"}},
+ {who:"children go to the music club",A:"play the piano",B:"play the violin",Aw:"Piano",Bw:"Violin",also:"play the violin",nei:"play neither instrument",bothP:"play both instruments",
+  q:{aonly:"How many children play the piano but NOT the violin?",bonly:"How many children play the violin but NOT the piano?",btot:"How many children play the violin <u>in total</u>?",one:"How many children play exactly ONE of the two instruments?",notb:"How many children do <u>not</u> play the violin?",both:"How many children play BOTH instruments?",nei:"How many children play neither instrument?"}}
+];
+function vennPic(Aw,Bw,v,T){
+  const t=x=>x===null||x===undefined||x===""?"?":x;
+  return `<div class="vpic"><svg viewBox="0 0 300 180" role="img" aria-label="Venn diagram: ${esc(Aw)} only ${t(v[0])}, both ${t(v[1])}, ${esc(Bw)} only ${t(v[2])}, neither ${t(v[3])}">
+  <rect x="2" y="2" width="296" height="176" rx="10" fill="none" stroke="var(--line)" stroke-width="2"/>
+  <circle cx="118" cy="96" r="64" fill="var(--manila)" fill-opacity=".12" stroke="var(--manila)" stroke-width="2"/>
+  <circle cx="182" cy="96" r="64" fill="var(--ok)" fill-opacity=".12" stroke="var(--ok)" stroke-width="2"/>
+  <text x="82" y="24" text-anchor="middle" fill="var(--fg)" font-size="14" font-weight="700">${esc(Aw)}</text>
+  <text x="218" y="24" text-anchor="middle" fill="var(--fg)" font-size="14" font-weight="700">${esc(Bw)}</text>
+  <text x="88" y="102" text-anchor="middle" fill="var(--fg)" font-size="20" font-weight="700">${t(v[0])}</text>
+  <text x="150" y="102" text-anchor="middle" fill="var(--fg)" font-size="20" font-weight="700">${t(v[1])}</text>
+  <text x="212" y="102" text-anchor="middle" fill="var(--fg)" font-size="20" font-weight="700">${t(v[2])}</text>
+  <text x="270" y="168" text-anchor="middle" fill="var(--fg)" font-size="18" font-weight="700">${t(v[3])}</text>
+  <text x="270" y="148" text-anchor="middle" fill="var(--muted)" font-size="11">neither</text>
+  ${T?`<text x="30" y="168" fill="var(--muted)" font-size="12">Total ${T}</text>`:""}</svg></div>`;
+}
+function genVenn(level){level=level||1;
+  for(let t=0;t<200;t++){
+    const th=VENN_THEMES[rnd(VENN_THEMES.length)];
+    const T=24+rnd(22), A=10+rnd(T-20), x=3+rnd(Math.max(1,A-5)), n=2+rnd(8), aonly=A-x, bonly=T-A-n;
+    if(aonly<3||bonly<3||x>=A) continue;
+    const B=bonly+x;
+    const kinds=level===1?["aonly","bonly","bonly"]:level===2?["btot","btot","one","bonly"]:["both","nei","notb","btot"];
+    const kind=kinds[rnd(kinds.length)];
+    let facts, ans, M=[];
+    const std=`<p>${T} ${th.who}.</p><ul><li>${A} ${th.A}.</li><li>${x} of these also ${th.also}.</li><li>${n} ${th.nei}.</li></ul>`;
+    const totalForm=`<p>${T} ${th.who}.</p><ul><li>${A} ${th.A}.</li><li>${B} ${th.B}.</li>${kind==="both"?`<li>${n} ${th.nei}.</li>`:`<li>${x} ${th.bothP}.</li>`}</ul>`;
+    const pairTxt=`Middle first: both = ${x}. ${th.Aw} only = ${A} − ${x} = ${aonly}. Neither = ${n} (outside the circles). ${th.Bw} only = ${T} − ${aonly} − ${x} − ${n} = ${bonly}.`;
+    if(kind==="aonly"){facts=std;ans=aonly;M=[[A,`${A} is everyone in the ${th.Aw} circle, including the ${x} in the middle. “But NO ${th.Bw.toLowerCase()}” means take the middle away: ${A} − ${x}.`],[A+x,`Trap! The ${x} are already INSIDE the ${A}. Don't add them on: take them away.`],[bonly,`That's the ${th.Bw} ONLY part. The question asks about ${th.Aw}.`]]}
+    if(kind==="bonly"){facts=std;ans=bonly;M=[[T-A,`Don't forget the ${n} outside both circles (neither): ${T} − ${A} − ${n}.`],[B,`${B} is the whole ${th.Bw} circle. “But NO ${th.Aw.toLowerCase()}” means only the outside part: ${bonly}.`],[T-A-n-x,`Trap! The ${x} are already inside the ${A}, so don't take them away twice.`],[x,`${x} is the middle (both). The question asks for ${th.Bw} ONLY.`]]}
+    if(kind==="btot"){facts=std;ans=B;M=[[bonly,`That's ${th.Bw} ONLY. The question says “in total”: add the middle too: ${bonly} + ${x}.`],[T-A,`${T} − ${A} forgets the ${n} who are outside both circles. Then add the middle ${x}.`],[T-n,`${T} − ${n} counts everyone in EITHER circle, not just ${th.Bw}.`],[T-A-n-x,`Trap! Don't take the ${x} away twice: they are already inside the ${A}.`]]}
+    if(kind==="one"){facts=std;ans=aonly+bonly;M=[[T-n,`${T} − ${n} also includes the ${x} in the middle, who have BOTH. Exactly one = the two outer parts only.`],[A+bonly,`${A} includes the middle. Use ${th.Aw} ONLY: ${aonly}.`],[bonly,`That's only one of the two outer parts. Add ${th.Aw} only (${aonly}) too.`]]}
+    if(kind==="notb"){facts=std;ans=aonly+n;M=[[aonly,`Don't forget the ${n} outside both circles: they didn't have ${th.Bw.toLowerCase()} either!`],[T-bonly,`${T} − ${bonly} only takes away ${th.Bw} ONLY. The ${x} in the middle had ${th.Bw.toLowerCase()} too.`],[T-x,`Not ${th.Bw} = everything outside the ${th.Bw} circle: ${th.Aw} only + neither.`]]}
+    if(kind==="both"){facts=totalForm;ans=x;M=[[A+B-T,`${A} + ${B} − ${T} forgets the ${n} outside the circles. Inside the circles there are ${T} − ${n} = ${T-n}.`],[A+B,`That's just adding. The overlap is how many are counted TWICE: (${A} + ${B}) − ${T-n}.`],[T-n,`${T-n} is how many are in at least one circle. The middle is (${A} + ${B}) − ${T-n}.`]]}
+    if(kind==="nei"){facts=totalForm;ans=n;M=[[T-A-B,`${T} − ${A} − ${B} takes the ${x} in the middle away twice. Add them back: ${T} − (${A} + ${B} − ${x}).`],[T-A,`That forgets the ${th.Bw} circle.`],[T-(A+B-x)+x,`In the circles: ${A} + ${B} − ${x} = ${A+B-x}. Neither = ${T} − ${A+B-x}.`]]}
+    if(ans<=0) continue;
+    const seen=new Set([ans]), use=[];
+    for(const [v,m] of M) if(v>0&&!seen.has(v)&&use.length<3){seen.add(v);use.push([v,m])}
+    for(const d of shuffle([1,-1,2,-2])) if(use.length<3&&ans+d>0&&!seen.has(ans+d)){seen.add(ans+d);use.push([ans+d,"Check your adding and taking away. Put every number in the Venn and check the four parts add up to "+T+"."])}
+    const all=shuffle([[ans,null],...use]);
+    const opts=all.map(o=>String(o[0])), a=all.findIndex(o=>o[1]===null), why=all.map(o=>o[1]);
+    let explain;
+    if(kind==="both") explain=`In at least one circle: ${T} − ${n} = ${T-n}. ${A} + ${B} = ${A+B}, which is ${A+B-(T-n)} too many, because the middle got counted twice. So both = ${x}.`;
+    else if(kind==="nei") explain=`In the circles: ${A} + ${B} − ${x} = ${A+B-x} (the ${x} in the middle were counted twice). Neither = ${T} − ${A+B-x} = ${n}.`;
+    else explain=pairTxt+` Check: ${aonly} + ${x} + ${bonly} + ${n} = ${T} ✓. `+({aonly:`${th.Aw} only = ${ans}.`,bonly:`${th.Bw} only = ${ans}.`,btot:`${th.Bw} in total = ${bonly} + ${x} = ${ans}.`,one:`Exactly one = ${aonly} + ${bonly} = ${ans}.`,notb:`Not ${th.Bw.toLowerCase()} = ${th.Aw} only + neither = ${aonly} + ${n} = ${ans}.`})[kind];
+    const clues=kind==="both"||kind==="nei"
+      ?[`Draw a Venn: two overlapping circles (${th.Aw}, ${th.Bw}) inside a box for everyone.`,`Adding ${A} + ${B} counts the middle TWICE.`,kind==="both"?`In at least one circle: ${T} − ${n}. How many too many is ${A} + ${B}?`:`In the circles = ${A} + ${B} − ${x}. Take that from ${T}.`]
+      :[`Draw a Venn: two overlapping circles (${th.Aw}, ${th.Bw}) inside a box for everyone. MIDDLE first: ${x} go in the overlap.`,`“${x} of these” are already inside the ${A}. So ${th.Aw} only = ${A} − ${x}. The ${n} go outside both circles.`,kind==="btot"?`Fill the gap: ${th.Bw} only = ${T} − ${aonly} − ${x} − ${n}. “In total” means ${th.Bw} only + the middle.`:`Fill the gap so all four parts add up to ${T}. Then read the question: ONLY or TOTAL?`];
+    return {gen:true,kind:"venn",q:facts+`<p class="ask">${th.q[kind]}</p>`,opts,a,why,
+      board:{type:"venn",A:th.Aw,B:th.Bw,T},clues,explain};
+  }
+}
+
+const NUM_CASES=[{
+  id:"coins", tab:"CASE 15", title:"The Coin Counter", gen:"genCoins",
+  blurb:"Strange coins, strange amounts: find the biggest amount you can't pay exactly.",
+  rule:"List and tick. Stop at a run as long as the smallest coin.",
+  steps:["Write the numbers 1, 2, 3, 4… in a list.","Tick ✓ every amount you CAN make with the coins (try the coins one at a time, then add them).","Is there a coin you can make from the others (like 10 = 5 + 5)? It doesn't help, so ignore it.","Look for a RUN of ticks as long as the smallest coin (5 coin → 5 ticks in a row). Then STOP: every bigger amount works, just add another 5.","The biggest number left unticked is the answer.","Never multiply the coins together: 5 × 7 = 35 CAN be paid (seven 5s)!"],
+  fromTest:"From her maths paper, Q4: Strangaria coins worth 5, 7 and 10. The answer was 23.",
+  evidence:"The canteen till only takes 5p, 7p and 10p coins. The thief's locker number is the LARGEST amount the till can't take exactly."
+},{
+  id:"venn", tab:"CASE 16", title:"The Venn Vault", gen:"genVenn",
+  blurb:"“Of these also”, “both” and “neither”: draw the circles and crack the counts.",
+  rule:"Draw a Venn. Middle first, outside next, then fill the gap.",
+  steps:["Whenever you see “of these also”, “both”, “or both” or “neither”: draw two overlapping circles inside a box.","MIDDLE first: “12 of these also had pudding” → 12 in the overlap.","The first group's “only” part: 23 − 12 = 11. (The 12 are already INSIDE the 23!)","NEITHER goes outside both circles, inside the box.","Fill the gap: the four parts must add up to the total. 36 − 11 − 12 − 7 = 6.","Read the question again: ONLY or IN TOTAL? Pudding in total = 6 + 12 = 18."],
+  fromTest:"From her maths paper, Q5: the canteen question (chicken, pudding, neither). The answer was 18.",
+  evidence:"Canteen list: 36 children, 23 had chicken, 12 of these also had pudding and 7 had neither. The thief ordered exactly as many puddings as were eaten IN TOTAL."
+}];
+
+/* ----- tick board (Coin Counter) and Venn board (Venn Vault) ----- */
+function ticksRun(v){let best=0,run=0,end=-1;for(let i=0;i<v.length;i++){if(v[i]===1){run++;if(run>best){best=run;end=i}}else run=0}return {best,end}}
+function ticksHTML(b){
+  if(!state.boards){state.boards=[Array(b.N).fill(0)];state.marks=[null]}
+  const v=state.boards[0], r=ticksRun(v);
+  let stop="";
+  if(r.best>=b.s){const st=r.end-r.best+1;let big=-1;for(let i=st-1;i>=0;i--)if(v[i]!==1){big=i;break}
+    stop=`<span class="good">🛑 ${r.best} ticks in a row! Every bigger amount can be made too. Stop!</span>${big>=0?` The biggest number before the run that isn't ticked: <b>${big+1}</b>.`:""}`}
+  else stop=`Longest run of ticks: <b>${r.best}</b>. You need <b>${b.s}</b> in a row (the smallest ${b.unit}).`;
+  const cells=v.map((x,i)=>{const inRun=r.best>=b.s&&i<=r.end&&i>r.end-r.best;
+    return `<button class="tk ${x===1?"good":x===2?"bad":""} ${inRun?"run":""}" data-tk="${i}" aria-label="${i+1}: ${x===1?"can make":x===2?"can't make":"not checked"}">${i+1}<small>${x===1?"✓":x===2?"✗":""}</small></button>`}).join("");
+  return `<div class="board"><div class="row" style="justify-content:space-between"><span class="label">List and tick</span><button class="btn ghost mini" data-clr="0">Clear</button></div>
+    <p class="hint">${b.unit==="box"?"Boxes":"Coins"}: <b>${b.coins.join(", ")}</b>. Tap a number: ✓ = you CAN make it, ✗ = you can't. Tip: if you can make a number, add a ${b.unit} and you can make that one too!</p>
+    <div class="ticks">${cells}</div><p class="dout">${stop}</p></div>`;
+}
+function vennSums(b){const v=state.boards[0].map(x=>x===""?null:+x), f=v.every(x=>x!==null&&!isNaN(x));
+  const tot=v.reduce((t,x)=>t+(x||0),0);
+  const a=(v[0]||0)+(v[1]||0), bb=(v[2]||0)+(v[1]||0);
+  return `${esc(b.A)} circle: <b>${a}</b> · ${esc(b.B)} circle: <b>${bb}</b> · All four parts: <b>${tot}</b> / ${b.T} ${f?(tot===b.T?`<span class="good">✅ adds up!</span>`:`<span class="bad">❌ should be ${b.T}</span>`):""}`}
+function vennHTML(b){
+  if(!state.boards){state.boards=[["","","",""]];state.marks=[null]}
+  const v=state.boards[0], lab=[b.A+" only","both",b.B+" only","neither"];
+  const inp=(i,x,y)=>`<input class="vin" style="left:${x}%;top:${y}%" inputmode="numeric" maxlength="3" data-vn="${i}" value="${esc(v[i])}" aria-label="${esc(lab[i])}" placeholder="?">`;
+  return `<div class="board"><div class="row" style="justify-content:space-between"><span class="label">Draw the Venn</span><button class="btn ghost mini" data-clr="0">Clear</button></div>
+    <p class="hint">Type a number in each part. <b>Middle first</b>, then the outside (neither), then fill the gap. The four parts must add up to ${b.T}.</p>
+    <div class="vbox">${vennPic(b.A,b.B,["","","",""],b.T).replace(/>\?</g,"><")}${inp(0,29.3,53)}${inp(1,50,53)}${inp(2,70.7,53)}${inp(3,90,86)}</div>
+    <p class="dout" id="vsum">${vennSums(b)}</p></div>`;
+}
+
+/* ----- The Strangaria Heist: Painted Blocks Lab and Pyramid of Numbers (SPGS Maths Practice Test 2) ----- */
+/* every answer below is counted face by face (voxels) or ball by ball, not just from a formula */
+const YEL="#e8c547", BLU="#5b9be0";
+function cellJoins(cells){const k=new Set(cells.map(c=>c.join(",")));const js=[];
+  for(const [x,y] of cells){if(k.has((x+1)+","+y))js.push([x,y,"h"]);if(k.has(x+","+(y+1)))js.push([x,y,"v"])}return js}
+function voxFaces(vox){ // vox: Map "x,y,z" -> label ; returns {label: exposed unit faces}
+  const out={};const D=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+  for(const [key,lab] of vox){const [x,y,z]=key.split(",").map(Number);
+    for(const [a,b,c] of D){const n=vox.get((x+a)+","+(y+b)+","+(z+c));if(n===undefined||n.piece!==undefined&&n.piece!==lab.piece)out[lab.tag||lab]=(out[lab.tag||lab]||0)+1}}
+  return out}
+const SHAPES={
+  row:n=>({name:`a row of ${n} cubes`,cells:[...Array(n).keys()].map(i=>[i,0])}),
+  L:(a,b)=>({name:`an L-shape of ${a+b-1} cubes`,cells:[...[...Array(a).keys()].map(i=>[i,0]),...[...Array(b-1).keys()].map(i=>[0,i+1])]}),
+  T:(w,h)=>({name:`a T-shape of ${w+h} cubes`,cells:[...[...Array(w).keys()].map(i=>[i,h]),...[...Array(h).keys()].map(i=>[(w-1)/2,i])]}),
+  plus:r=>{const c=[[r,r]];for(let i=1;i<=r;i++)c.push([r+i,r],[r-i,r],[r,r+i],[r,r-i]);return {name:`a plus-shape of ${c.length} cubes`,cells:c}},
+  H:(h,g)=>{const c=[];for(let i=0;i<h;i++)c.push([0,i],[g+1,i]);for(let i=1;i<=g;i++)c.push([i,(h-1)/2]);return {name:`an H-shape of ${c.length} cubes`,cells:c}},
+  U:(h,w)=>{const c=[];for(let i=0;i<h;i++)c.push([0,i],[w-1,i]);for(let i=1;i<w-1;i++)c.push([i,0]);return {name:`a U-shape of ${c.length} cubes`,cells:c}}
+};
+function blocksSVG(cells,showJoins){
+  const u=34,d=12,mx=Math.max(...cells.map(c=>c[0])),my=Math.max(...cells.map(c=>c[1]));
+  const W=(mx+1)*u+d+8,H=(my+1)*u+d+8,k=new Set(cells.map(c=>c.join(",")));
+  const P=(x,y)=>[4+x*u,4+d+(my-y)*u];let back="",front="",jl="";
+  for(const [x,y] of cells){const [X,Y]=P(x,y);
+    if(!k.has(x+","+(y+1)))back+=`<polygon points="${X},${Y} ${X+d},${Y-d} ${X+u+d},${Y-d} ${X+u},${Y}" fill="color-mix(in srgb,var(--manila) 35%,var(--desk))" stroke="var(--fg)" stroke-width="1"/>`;
+    if(!k.has((x+1)+","+y))back+=`<polygon points="${X+u},${Y} ${X+u+d},${Y-d} ${X+u+d},${Y+u-d} ${X+u},${Y+u}" fill="color-mix(in srgb,var(--manila) 18%,var(--ink))" stroke="var(--fg)" stroke-width="1"/>`;
+    front+=`<rect x="${X}" y="${Y}" width="${u}" height="${u}" fill="color-mix(in srgb,var(--manila) 25%,var(--raised))" stroke="var(--fg)" stroke-width="1.2"/>`}
+  if(showJoins) cellJoins(cells).forEach(([x,y,t],i)=>{const [X,Y]=P(x,y);
+    const [x1,y1,x2,y2]=t==="h"?[X+u,Y+3,X+u,Y+u-3]:[X+3,Y,X+u-3,Y];
+    jl+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--stamp)" stroke-width="5" stroke-linecap="round"/><circle cx="${(x1+x2)/2}" cy="${(y1+y2)/2}" r="9" fill="var(--stamp)"/><text x="${(x1+x2)/2}" y="${(y1+y2)/2+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${i+1}</text>`});
+  return `<svg class="bsvg" viewBox="0 0 ${W} ${H}" style="max-width:${Math.min(W*1.4,340)}px" role="img" aria-label="${cells.length} cubes joined together">${back}${front}${jl}</svg>`}
+function rodsSVG(a,cols){const u=26,d=10,n=cols.length,W=a*u+d+8,H=n*u+d+8;let s="";
+  cols.forEach((c,i)=>{const X=4,Y=4+d+i*u,f=c==="y"?YEL:BLU;
+    if(i===0)s+=`<polygon points="${X},${Y} ${X+d},${Y-d} ${X+a*u+d},${Y-d} ${X+a*u},${Y}" fill="${f}" opacity=".75" stroke="#222"/>`;
+    s+=`<polygon points="${X+a*u},${Y} ${X+a*u+d},${Y-d} ${X+a*u+d},${Y+u-d} ${X+a*u},${Y+u}" fill="${f}" opacity=".6" stroke="#222"/>`;
+    s+=`<rect x="${X}" y="${Y}" width="${a*u}" height="${u}" fill="${f}" stroke="#222"/>`;
+    for(let j=1;j<a;j++)s+=`<line x1="${X+j*u}" y1="${Y}" x2="${X+j*u}" y2="${Y+u}" stroke="#222" stroke-opacity=".25"/>`;
+    s+=`<text x="${X+6}" y="${Y+u/2+5}" font-size="13" font-weight="700" fill="#1a1a1a">${c==="y"?"Yellow":"Blue"}</text>`});
+  return `<svg class="bsvg" viewBox="0 0 ${W} ${H}" style="max-width:${Math.min(W*1.3,340)}px" role="img" aria-label="Painted rods glued side by side, seen from above">${s}</svg>`}
+function cutSVG(l,w,h,m){const u=Math.min(26,220/l),d=Math.min(14,w*u*.45),W=l*u+d+48,H=h*u+d+36,X=10,Y=16+d;
+  let s=`<polygon points="${X},${Y} ${X+d},${Y-d} ${X+l*u+d},${Y-d} ${X+l*u},${Y}" fill="${YEL}" opacity=".8" stroke="#222"/>
+  <polygon points="${X+l*u},${Y} ${X+l*u+d},${Y-d} ${X+l*u+d},${Y+h*u-d} ${X+l*u},${Y+h*u}" fill="${YEL}" opacity=".6" stroke="#222"/>
+  <rect x="${X}" y="${Y}" width="${l*u}" height="${h*u}" fill="${YEL}" stroke="#222"/>`;
+  for(let i=1;i<m;i++){const x=X+i*l*u/m;s+=`<polyline points="${x},${Y+h*u} ${x},${Y} ${x+d},${Y-d}" fill="none" stroke="var(--stamp)" stroke-width="2.5" stroke-dasharray="6 4"/>`}
+  s+=`<text x="${X+l*u/2}" y="${Y+h*u+18}" text-anchor="middle" font-size="12" fill="var(--fg)">${l} cm</text><text x="${X+l*u+d+4}" y="${Y+h*u/2}" font-size="12" fill="var(--fg)">${h} cm</text><text x="${X+l*u+d/2+6}" y="${Y-d/2-2}" font-size="12" fill="var(--fg)">${w} cm</text>`;
+  return `<svg class="bsvg" viewBox="0 0 ${W} ${H}" style="max-width:${Math.min(W*1.3,340)}px" role="img" aria-label="A painted block with dashed cut lines">${s}</svg>`}
+function genBlockShape(level){
+  for(let t=0;t<200;t++){
+    let sh;
+    if(level===1){const r=rnd(2);sh=r===0?SHAPES.row(2+rnd(4)):SHAPES.L(2+rnd(3),2+rnd(2));if(sh.cells.length>5)continue}
+    else{const r=rnd(4);sh=r===0?SHAPES.T([3,5][rnd(2)],1+rnd(3)):r===1?SHAPES.plus(1+rnd(2)):r===2?SHAPES.H([3,5][rnd(2)],1+rnd(2)):SHAPES.U(2+rnd(3),3+rnd(2))}
+    const n=sh.cells.length;if(n===7&&/H-shape/.test(sh.name))continue; // her paper's H of 7: new numbers only
+    const J=cellJoins(sh.cells).length;
+    const vox=new Map(sh.cells.map(([x,y])=>[x+","+y+",0","c"]));const F=voxFaces(vox).c;
+    if(F!==6*n-2*J) continue;
+    const s=level===1?1:[1,2,2,3][rnd(4)], A=s*s, ans=F*A, askFaces=level===1&&rnd(3)===0;
+    const unit=askFaces?"":" cm²", val=askFaces?F:ans;
+    const M=askFaces?[[6*n,"That counts all 6 faces of every cube. The joins hide some!"],[6*n-J,`Each join hides TWO faces, one on each cube. ${J} joins hide ${2*J} faces, not ${J}.`],[F+2,"Count the joins again: tap “Count the joins”."]]
+      :[[6*n*A,`That's every face of every cube. Take away the hidden ones: ${J} joins × 2 = ${2*J} faces.`],[(6*n-J)*A,`Each join hides TWO faces, one on each cube: ${2*J} hidden faces, not ${J}.`],[F,`${F} is the number of faces. Each face is ${s} × ${s} = ${A} cm², so multiply: ${F} × ${A}.`],[F*s,`One face is ${s} × ${s} = ${A} cm² (area: side × side), not ${s}.`],[(F+2)*A,"Count the joins again: tap “Count the joins”."]];
+    const seen=new Set([val]),use=[];for(const [v,m] of M)if(v>0&&!seen.has(v)&&use.length<3){seen.add(v);use.push([v,m])}
+    for(const d of [2,-2,4]) if(use.length<3&&!seen.has(val+d*(askFaces?1:A))){seen.add(val+d*(askFaces?1:A));use.push([val+d*(askFaces?1:A),"Count the faces again: 6 × cubes − 2 × joins."])}
+    const all=shuffle([[val,null],...use]);
+    const q=`<p>${s===1?"Some 1 cm cubes":`Some cubes with sides of <b>${s} cm</b>`} are glued together face to face to make ${sh.name}. It lies flat on the table.</p><div class="bpic">${blocksSVG(sh.cells,false)}</div><p class="ask">${askFaces?"How many faces of the cubes are on the OUTSIDE of the shape (including the bottom)?":"What is the total surface area of the shape, including the bottom?"}</p>`;
+    const solve=[`Count the cubes: ${n}. Each cube has 6 faces, so 6 × ${n} = ${6*n} faces.`,`Count the joins: ${J}. Each join hides 2 faces (one on each cube): ${J} × 2 = ${2*J} hidden.`,`Outside faces: ${6*n} − ${2*J} = ${F}.`,...(askFaces?[]:[`One face is ${s} cm × ${s} cm = ${A} cm².`,`Surface area: ${F} × ${A} = ${ans} cm².`])];
+    return {gen:true,kind:"blocks",q,opts:all.map(o=>o[0]+unit),a:all.findIndex(o=>o[1]===null),why:all.map(o=>o[1]),
+      board:{type:"joins",cells:sh.cells,J},
+      clues:["Count the cubes and multiply by 6: that's every face before gluing.",`Tap “Count the joins”. Each join hides 2 faces: one on each cube.`,askFaces?`6 × ${n} − 2 × ${J} = ?`:`Find the outside faces (6 × ${n} − 2 × ${J}), then × ${A} cm² for each face.`],
+      explain:solve.join(" "),solve};
+  }
+}
+function genRods(){
+  for(let t=0;t<200;t++){
+    const n=3+rnd(3),a=3+rnd(4),cols=[...Array(n)].map(()=>rnd(2)?"y":"b");
+    if(!cols.includes("y")||!cols.includes("b"))continue; if(n===4&&a===4)continue;
+    const col=rnd(2)?"y":"b",name=col==="y"?"yellow":"blue";
+    const vox=new Map();cols.forEach((c,i)=>{for(let x=0;x<a;x++)vox.set(x+","+i+",0",c)});
+    const F=voxFaces(vox)[col]||0; // each unit face is 1 cm²
+    const mine=cols.map((c,i)=>[c,i]).filter(z=>z[0]===col), k=mine.length, edge=mine.filter(z=>z[1]===0||z[1]===n-1).length;
+    if(F!==k*(2*a+2)+edge*a) continue;
+    const before=k*(4*a+2), noEnds=F-2*k, topOnly=k*a*2;
+    const M=[[before,`That's the ${name} paint BEFORE gluing. Glued faces disappear: each rod loses the long side that touches its neighbour.`],[noEnds,`Don't forget the two small 1 × 1 ends of every ${name} rod: ${k} rods × 2 cm².`],[topOnly,`Top and bottom aren't all: the ends and the outside edges count too.`],[F+a,"Check the end rods: only the outer long side of an end rod shows."]];
+    const seen=new Set([F]),use=[];for(const [v,m] of M)if(v>0&&!seen.has(v)&&use.length<3){seen.add(v);use.push([v,m])}
+    for(const d of [2,-2,4])if(use.length<3&&!seen.has(F+d)){seen.add(F+d);use.push([F+d,"Count each rod's outside faces again."])}
+    const all=shuffle([[F,null],...use]);
+    const q=`<p>Some ${a} cm × 1 cm × 1 cm rods are painted all over: ${cols.filter(c=>c==="y").length} yellow and ${cols.filter(c=>c==="b").length} blue. They are glued side by side, long faces together, to make a ${a} × ${n} × 1 slab (seen from above):</p><div class="bpic">${rodsSVG(a,cols)}</div><p class="ask">How many cm² of the OUTSIDE of the slab are still ${name}?</p>`;
+    const solve=[`A middle rod shows: top ${a} + bottom ${a} + two ends 1 + 1 = ${2*a+2} cm². Its long sides are glued, so they disappear.`,`An end rod also shows ONE outer long side: ${2*a+2} + ${a} = ${3*a+2} cm².`,`${name[0].toUpperCase()+name.slice(1)} rods: ${k}, and ${edge} of them ${edge===1?"is":"are"} on the edge.`,`${name[0].toUpperCase()+name.slice(1)} on the outside: ${k} × ${2*a+2}${edge?` + ${edge} × ${a}`:""} = ${F} cm².`];
+    return {gen:true,kind:"rods",q,opts:all.map(o=>o[0]+" cm²"),a:all.findIndex(o=>o[1]===null),why:all.map(o=>o[1]),
+      clues:["Glued faces disappear: paint that touches another rod can't be seen.",`For each ${name} rod, list what shows: top, bottom, two ends… and a long side only if it's on the edge.`,`Middle rod: ${a} + ${a} + 1 + 1. End rod: add one more long side (${a}).`],explain:solve.join(" "),solve};
+  }
+}
+function ratioStr(p,q){const g=gcd(p,q);return (p/g)+" : "+(q/g)}
+function genCut(){
+  for(let t=0;t<200;t++){
+    const v=rnd(3);let l,w,h,m,desc;
+    if(v===0){const c=[2,3,4][rnd(3)];l=w=h=c;m=3+rnd(2);desc=`A ${c} cm cube`}
+    else{w=[2,3,4][rnd(3)];h=[1,2,3][rnd(3)];m=2+rnd(2);l=m*(1+rnd(3));if(l===w&&w===h)continue;desc=`A ${l} cm × ${w} cm × ${h} cm block`}
+    if(l%m)continue;
+    const one=v===2&&m===2;
+    // voxel model: paint = faces exposed before cutting; pieces = slices along length
+    const vox=new Map();for(let x=0;x<l;x++)for(let y=0;y<w;y++)for(let z=0;z<h;z++)vox.set(x+","+y+","+z,{piece:Math.floor(x/(l/m)),tag:"t"});
+    const painted=voxFaces(new Map([...vox].map(([k])=>[k,"p"]))).p, total=voxFaces(vox).t, newF=total-painted;
+    let U=newF,P=painted;
+    if(one){let pu=0,pp=0;const D=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+      for(const [key,lab] of vox){if(lab.piece!==0)continue;const [x,y,z]=key.split(",").map(Number);
+        for(const [a,b,c] of D){const n=vox.get((x+a)+","+(y+b)+","+(z+c));if(n===undefined)pp++;else if(n.piece!==0)pu++}}
+      U=pu;P=pp;if(P*2!==painted)continue}
+    if(U!==(one?w*h:2*(m-1)*w*h))continue;
+    const ans=ratioStr(U,P);
+    const M=[[ratioStr(P,U),"Read it twice: UNPAINTED first, then painted."],[ratioStr(one?U:U/2,P),one?"":"Each cut makes TWO new faces, one on each side of the cut."],[ratioStr(U,P+U),"Painted means the old outside only, not the total."],[ratioStr(U,one?painted:P*2),one?"For ONE half, use half of the painted outside.":"Count the painted area once."]];
+    const seen=new Set([ans]),use=[];for(const [s,mm] of M)if(mm&&!seen.has(s)&&use.length<3){seen.add(s);use.push([s,mm])}
+    if(use.length<3)continue;
+    const all=shuffle([[ans,null],...use]);
+    const q=`<p>${desc} is painted yellow on every face. It is then cut along the dashed lines into ${m} equal pieces.</p><div class="bpic">${cutSVG(l,w,h,m)}</div><p class="ask">${one?"For ONE of the two pieces":"For all the pieces together"}, what is the ratio of unpainted area : painted area? Give it in its simplest form.</p>`;
+    const solve=one?[`Painted outside of the whole block: 2 × (${l}×${w} + ${l}×${h} + ${w}×${h}) = ${painted} cm².`,`One half keeps half the paint: ${painted} ÷ 2 = ${P} cm².`,`The cut makes one new unpainted face on this half: ${w} × ${h} = ${U} cm².`,`Ratio ${U} : ${P}. Simplify (divide both by ${gcd(U,P)}): ${ans}.`]
+      :[`Painted area = the outside before cutting: ${v===0?`6 × ${l} × ${l}`:`2 × (${l}×${w} + ${l}×${h} + ${w}×${h})`} = ${painted} cm².`,`${m-1} cut${m>2?"s":""}, and each cut makes 2 new faces of ${w} × ${h} = ${w*h} cm².`,`Unpainted: ${m-1} × 2 × ${w*h} = ${U} cm².`,`Ratio ${U} : ${P}. Simplify (divide both by ${gcd(U,P)}): ${ans}.`];
+    return {gen:true,kind:"cut",q,opts:all.map(o=>o[0]),a:all.findIndex(o=>o[1]===null),why:all.map(o=>o[1]),
+      clues:["Painted = the outside BEFORE cutting. A cut creates new faces with no paint.",one?"One half has half the painted outside, plus ONE new face from the cut.":`Each cut makes 2 new faces. There are ${m-1} cut${m>2?"s":""}.`,"Write unpainted : painted, then divide both by the same number until you can't any more."],explain:solve.join(" "),solve};
+  }
+}
+function genBlocks(level){level=level||1;return level<3?genBlockShape(level):(rnd(2)?genRods():genCut())}
+
+/* ---- ball pyramids ---- */
+function pyrLayers(base){const L=[base];while(L[L.length-1].length>1){const b=L[L.length-1],u=[];for(let i=0;i<b.length-1;i++){u.push([]);for(let j=0;j<=i;j++)u[i].push(b[i][j]+b[i+1][j]+b[i+1][j+1])}L.push(u)}return L}
+function triBase(m,f){return [...Array(m)].map((_,i)=>[...Array(i+1)].map((_,j)=>f(i,j)))}
+const triN=n=>n*(n+1)/2, tetN=n=>n*(n+1)*(n+2)/6;
+function pyrSVG(layer,opts){opts=opts||{};const m=layer.length,r=13,gx=29,gy=26,W=m*gx+8,H=m*gy+8;let s="";
+  layer.forEach((row,i)=>row.forEach((v,j)=>{const cx=4+r+(m-1-i)*gx/2+j*gx,cy=4+r+i*gy,hl=opts.hl&&opts.hl.some(p=>p[0]===i&&p[1]===j);
+    const tag=opts.tap?`data-pb="${opts.L},${i},${j}" style="cursor:pointer"`:"";
+    s+=`<g ${tag}><circle cx="${cx}" cy="${cy}" r="${r}" fill="${hl?"var(--manila)":v===2||v===3?"color-mix(in srgb,var(--ok) 35%,var(--raised))":"var(--raised)"}" stroke="${opts.sel&&opts.sel[0]===i&&opts.sel[1]===j?"var(--stamp)":"var(--fg)"}" stroke-width="${opts.sel&&opts.sel[0]===i&&opts.sel[1]===j?3:1.2}"/><text x="${cx}" y="${cy+4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="${hl?"var(--btn-ink)":"var(--fg)"}">${v===null?"?":v}</text></g>`}));
+  return `<svg class="psvg" viewBox="0 0 ${W} ${H}" style="width:${Math.min(W*1.15,300)}px;max-width:100%" role="img" aria-label="Triangle layer of ${triN(m)} balls">${s}</svg>`}
+function pyrPic(base,showUpper){const L=pyrLayers(base);
+  return `<div class="pyrs">${L.map((ly,k)=>`<div class="pyl"><span class="label">${k===0?"Bottom layer":k===L.length-1?"Top":"Layer "+(k+1)}</span>${pyrSVG(k===0||showUpper?ly:ly.map(r=>r.map(()=>null)))}</div>`).join("")}</div>`}
+function opts4(ans,M,fill){const seen=new Set([String(ans)]),use=[];for(const [v,m] of M)if(v>0&&!seen.has(String(v))&&use.length<3){seen.add(String(v));use.push([v,m])}
+  for(const d of [1,-1,2,3,-2])if(use.length<3&&ans+d>0&&!seen.has(String(ans+d))){seen.add(String(ans+d));use.push([ans+d,fill])}
+  const all=shuffle([[ans,null],...use]);return {opts:all.map(o=>String(o[0])),a:all.findIndex(o=>o[1]===null),why:all.map(o=>o[1])}}
+const PYR_INTRO="Balls are stacked into a triangular pyramid: 1 ball on top, 3 in the next layer, then 6, 10, 15… Each ball sits on 3 balls in the layer below, and its number is the <b>sum of the 3 balls it touches below</b>.";
+function genPyramid(level){level=level||1;
+  for(let t=0;t<200;t++){
+    const k=level===1?["top","count","count"][rnd(3)]:level===2?["twos","twos","sum","tri"][rnd(4)]:["back","odd","redo","all"][rnd(4)];
+    let q,ans,M,clues,solve,board=null,fill="Work it out again on paper, step by step.";
+    if(k==="top"){const m=3+rnd(2),base=triBase(m,()=>1),L=pyrLayers(base);ans=L[L.length-1][0][0];if(ans!==3**(m-1))continue;
+      q=`<p>${PYR_INTRO}</p><p>This pyramid has <b>${m} layers</b>, and every ball in the bottom layer has the number 1.</p>${pyrPic(base,false)}<p class="ask">What number is on the top ball?</p>`;
+      M=[[3*(m-1),`Each layer up is ×3, not +3: 1 → 3 → 9…`],[triN(m),`${triN(m)} is how many balls are in the bottom layer, not the top number.`],[3**(m-2),`Count the layers: there are ${m}, so you multiply by 3 ${m-1} times.`],[3**m,`Only ${m-1} steps up from the bottom to the top.`]];
+      clues=["Start at the bottom: every ball is 1.","A ball in layer 2 touches 3 ones: 1 + 1 + 1 = 3. So each layer up is ×3.",`Bottom 1 → ${[...Array(m-1)].map((_,i)=>3**(i+1)).join(" → ")}?`];
+      solve=[`Bottom layer: every ball is 1.`,...[...Array(m-1)].map((_,i)=>`Layer ${i+2}: each ball touches 3 balls of ${3**i}, so ${3**i} + ${3**i} + ${3**i} = ${3**(i+1)}.`),`Top ball: ${ans}.`];
+      board={type:"pyr",base,known:0}}
+    if(k==="count"){const m=[4,5,7,8][rnd(4)],whole=rnd(2)===0;ans=whole?tetN(m):triN(m);
+      let chk=0;for(let i=1;i<=m;i++)chk+=whole?triN(i):(i===m?triN(i):0);if(chk!==ans)continue;
+      q=`<p>Balls are stacked into a triangular pyramid: 1 ball on top, 3 in the next layer, then 6, 10, 15… (the triangular numbers).</p><div class="pyrs">${[1,2,3].map(n=>`<div class="pyl"><span class="label">Layer ${n}${n===1?" (top)":""}: ${triN(n)}</span>${pyrSVG(triBase(n,()=>""))}</div>`).join("")}<div class="pyl"><span class="label">…</span></div></div><p class="ask">A pyramid like this has <b>${m} layers</b>. How many balls are ${whole?"in the whole pyramid <u>altogether</u>":"in the <u>bottom layer</u> only"}?</p>`;
+      M=whole?[[triN(m),`Read it twice! ${triN(m)} is just the bottom layer. “Altogether” means add up EVERY layer.`],[triN(m-1)+triN(m),"Add ALL the layers, not just the last two."],[tetN(m-1),`That's only ${m-1} layers.`],[m*m,"Layers go 1, 3, 6, 10…, not square numbers."]]
+        :[[tetN(m),"That's the whole pyramid. The question only asks about the bottom layer."],[triN(m-1),`That's layer ${m-1} from the top. The bottom is layer ${m}.`],[m*m,"Triangular numbers, not square numbers: 1, 3, 6, 10…"]];
+      clues=["Triangular numbers: 1, 3, 6, 10, 15, 21, 28, 36… Each one adds the next counting number.",`Layer ${m} from the top has the ${m}th triangular number of balls.`,whole?"“Altogether” = add up every layer from 1 to "+m+".":"Only the bottom layer: don't add the others."];
+      solve=[`Layers from the top: ${[...Array(m)].map((_,i)=>triN(i+1)).join(", ")}.`,whole?`Altogether: ${[...Array(m)].map((_,i)=>triN(i+1)).join(" + ")} = ${ans}.`:`Bottom layer = the ${m}th triangular number = ${ans}.`,`Read it twice: “${whole?"altogether":"bottom layer"}”. ✓`]}
+    if(k==="twos"){const m=3+rnd(2),N=triN(m),nt=2+rnd(2),pos=shuffle([...Array(N).keys()]).slice(0,nt);let c=0;
+      const base=triBase(m,()=>pos.includes(c++)?2:1),L=pyrLayers(base);ans=L[L.length-1][0][0];const ones=3**(m-1);
+      if(ans===ones+nt)continue;
+      q=`<p>${PYR_INTRO}</p><p>This pyramid has ${m} layers. Here is the bottom layer:</p>${pyrPic(base,false)}<p class="ask">What number is on the top ball?</p>`;
+      M=[[ones,"That's the answer if every bottom ball were 1. The 2s change it!"],[ones+nt,"A 2 in the middle is touched more than once on the way up. Work out every layer from scratch."],[base.flat().reduce((a,b)=>a+b,0),"That's the sum of the bottom layer. Build the pyramid up layer by layer."]];
+      clues=["Work up ONE layer at a time. Write each layer down.","Tap a ball in an upper layer of the board to see which 3 balls it touches.",`Layer 2, row by row: ${L[1].map(r=>"("+r.join(", ")+")").join(" ")}. Keep going!`];
+      solve=L.slice(1,-1).map((ly,i)=>`Layer ${i+2}, row by row: ${ly.map(r=>"("+r.join(", ")+")").join(" ")}. Each ball = the sum of the 3 balls it touches below.`).concat([`Top ball: ${L[L.length-2].flat().join(" + ")} = ${ans}.`]);
+      board={type:"pyr",base,known:0}}
+    if(k==="sum"){const n=12+rnd(29);if(n===50)continue;ans=triN(n);let c=0;for(let i=1;i<=n;i++)c+=i;if(c!==ans)continue;
+      q=`<p>Pairing trick: 1 + 2 + … + 10 = 5 pairs of 11 = 55, because 1 + 10, 2 + 9, 3 + 8… each make 11.</p><p class="ask">What is 1 + 2 + 3 + … + ${n}?</p>`;
+      M=[[n*(n+1),"Don't forget to halve: n × (n + 1) ÷ 2."],[n*(n-1)/2,`Pairs make ${n} + 1 = ${n+1}, not ${n}.`],[Math.round(n*n/2),"Use n × (n + 1) ÷ 2."]];
+      clues=[`Pair them up: 1 + ${n}, 2 + ${n-1}… each pair makes ${n+1}.`,`How many pairs? ${n} numbers ÷ 2 = ${n/2}.`,`${n} × ${n+1} ÷ 2 = ?`];
+      solve=[`Each pair (1 + ${n}, 2 + ${n-1}, …) makes ${n+1}.`,`There are ${n} numbers, so ${n} ÷ 2 = ${n/2} pairs.`,`${n/2} × ${n+1} = ${ans}. (Same as ${n} × ${n+1} ÷ 2.)`]}
+    if(k==="tri"){const n=7+rnd(9);ans=triN(n);
+      q=`<p>The triangular numbers are 1, 3, 6, 10, 15, 21, 28, … (you add 2, then 3, then 4…). They are the balls in each pyramid layer.</p><p class="ask">What is the ${n}th triangular number?</p>`;
+      M=[[triN(n-1),`That's the ${n-1}th. Count carefully.`],[triN(n+1),`That's the ${n+1}th.`],[n*n,"Triangular, not square: n × (n + 1) ÷ 2."]];
+      clues=["Keep adding: +2, +3, +4, …",`Or use n × (n + 1) ÷ 2 with n = ${n}.`,`${n} × ${n+1} ÷ 2 = ?`];
+      solve=[`List them: ${[...Array(n)].map((_,i)=>triN(i+1)).join(", ")}.`,`Check with the formula: ${n} × ${n+1} ÷ 2 = ${ans}.`]}
+    if(k==="back"){const N=[24,30,36,40,45,48,60,64][rnd(8)],S=triN(N);ans=N;let c=0,f=0;for(let i=1;c<S;i++){c+=i;f=i}if(c!==S||f!==N)continue;
+      q=`<p>“The sum of the first N whole numbers is <b>${S}</b>.” (1 + 2 + 3 + … + N = ${S})</p><p class="ask">What is N?</p>`;
+      M=[[Math.round(Math.sqrt(S)),"Don't just square-root the total. Double it first: N × (N + 1) = "+2*S+"."],[N+1,`${N+1} × ${N+2} ÷ 2 = ${triN(N+1)}. Too big!`],[N-1,`${N-1} × ${N} ÷ 2 = ${triN(N-1)}. Too small!`],[Math.round(S/2),"Run the formula backwards: double, then find two numbers next to each other that multiply to make it."]];
+      clues=["Run n × (n + 1) ÷ 2 backwards. First, DOUBLE the total.",`${S} × 2 = ${2*S}. Now find two numbers NEXT to each other that multiply to ${2*S}.`,`Start near the square root of ${2*S} (about ${Math.round(Math.sqrt(2*S))}).`];
+      solve=[`1 + 2 + … + N = N × (N + 1) ÷ 2, so N × (N + 1) = ${S} × 2 = ${2*S}.`,`The square root of ${2*S} is about ${Math.sqrt(2*S).toFixed(1)}, so try ${N} × ${N+1}.`,`${N} × ${N+1} = ${N*(N+1)} ✓. So N = ${N}.`]}
+    if(k==="odd"){const kk=[12,14,16,18,20,24,25,30][rnd(8)],A=triN(2*kk),B=kk*(kk+1);ans=kk*kk;let c=0;for(let i=1;i<2*kk;i+=2)c+=i;if(c!==ans||A-B!==ans)continue;
+      q=`<p><b>(a)</b> 1 + 2 + 3 + … + ${2*kk} = ${A}.</p><p><b>(b)</b> 2 + 4 + 6 + … + ${2*kk} = ${B}.</p><p class="ask"><b>(c)</b> Use parts (a) and (b). What is 1 + 3 + 5 + … + ${2*kk-1}?</p>`;
+      M=[[B,"That's part (b), the even numbers. Use (a) and (b) together."],[A/2,"Odds and evens don't split the total exactly in half."],[A+B,"Odd numbers = ALL numbers − EVEN numbers: subtract, don't add."],[kk*kk+kk,"Odd numbers = (a) − (b)."]];
+      clues=["Use the part before! All the numbers = odd numbers + even numbers.",`So odd numbers = (a) − (b) = ${A} − ${B}.`,`Check: the first ${kk} odd numbers add up to ${kk} × ${kk}.`];
+      solve=[`All numbers 1 to ${2*kk} = odd numbers + even numbers.`,`So odd numbers = (a) − (b) = ${A} − ${B} = ${ans}.`,`Check: there are ${kk} odd numbers, and the first n odd numbers add up to n × n: ${kk} × ${kk} = ${ans} ✓.`]}
+    if(k==="redo"){const m=3+rnd(2),b1=triBase(m,()=>1),top1=pyrLayers(b1)[m-1][0][0];const N=triN(m),p=rnd(N),nv=2+rnd(3);let c=0;
+      const b2=triBase(m,()=>c++===p?nv:1),L2=pyrLayers(b2);ans=L2[m-1][0][0];if(ans===top1+(nv-1))continue;
+      q=`<p>${PYR_INTRO}</p><p><b>(a)</b> A ${m}-layer pyramid with 1 on every bottom ball has <b>${top1}</b> on the top ball.</p><p><b>(b)</b> Now ONE bottom ball is changed to <b>${nv}</b>:</p>${pyrPic(b2,false)}<p class="ask">What number is on the top ball now?</p>`;
+      M=[[top1,"Read it twice: the bottom changed, so the top changes too. Don't reuse part (a)!"],[top1+nv-1,`That ball is touched by more than one ball on the way up. Work out every layer again.`],[top1+nv,"Work the pyramid out again from scratch, layer by layer."]];
+      clues=["Don't reuse the number from part (a)! Work out every layer again.","Write layer 2 first: each ball = the 3 balls it touches.",`Layer 2, row by row: ${L2[1].map(r=>"("+r.join(", ")+")").join(" ")}.`];
+      solve=L2.slice(1,-1).map((ly,i)=>`Layer ${i+2}, row by row: ${ly.map(r=>"("+r.join(", ")+")").join(" ")}.`).concat([`Top ball: ${L2[L2.length-2].flat().join(" + ")} = ${ans}, not ${top1}. A new question needs new working!`]);
+      board={type:"pyr",base:b2,known:0}}
+    if(k==="all"){const m=3+rnd(2),base=triBase(m,()=>1),L=pyrLayers(base);ans=L.reduce((t,ly)=>t+ly.flat().reduce((a,b)=>a+b,0),0);
+      q=`<p>${PYR_INTRO}</p><p>A ${m}-layer pyramid has 1 on every bottom ball.</p>${pyrPic(base,false)}<p class="ask">What is the total of the numbers on ALL the balls in the pyramid <u>altogether</u>?</p>`;
+      M=[[L[m-1][0][0],"That's only the top ball. “Altogether” means every ball."],[triN(m),"That's the bottom layer only."],[tetN(m),"That's how many BALLS there are, not the total of their numbers."]];
+      clues=["Work out the number on each layer's balls first.","Layer total = number of balls × the number on each ball.",`Layers: ${L.map(ly=>`${ly.flat().length} × ${ly[0][0]}`).join(", ")}.`];
+      solve=L.map((ly,i)=>`${i===0?"Bottom":i===m-1?"Top":"Layer "+(i+1)}: ${ly.flat().length} ball${ly.flat().length>1?"s":""} × ${ly[0][0]} = ${ly.flat().length*ly[0][0]}.`).concat([`Altogether: ${L.map(ly=>ly.flat().length*ly[0][0]).join(" + ")} = ${ans}.`])}
+    if(ans===undefined||!(ans>0))continue;
+    const o=opts4(ans,M,fill);
+    return {gen:true,kind:"pyr-"+k,q,...o,board,clues,explain:solve.join(" "),solve};
+  }
+}
+
+const HEIST_CASES=[{
+  id:"painted", tab:"CASE 17", title:"The Painted Blocks Lab", gen:"genBlocks",
+  blurb:"Glued cubes, painted rods and sliced blocks: count only the outside.",
+  rule:"Each join hides 2 faces. Only count the outside.",
+  steps:["Count the cubes. Each cube has 6 faces: 6 × cubes.","Count the JOINS. Each join hides 2 faces, one on each cube.","Outside faces = 6 × cubes − 2 × joins.","Area of one face = side × side (a 3 cm cube has 9 cm² faces). Multiply.","Glued faces disappear: paint that touches another block can't be seen.","A cut makes NEW unpainted faces, 2 for every cut. Write unpainted : painted, then simplify."],
+  fromTest:"From her SPGS Maths Practice Test 2 (Exam Papers Plus): the H-shape of 7 cubes, the painted blocks glued together and the cube cut in half.",
+  evidence:"The vault door was a row of 4 cubes glued in a line. The thief's badge number is the number of faces on the OUTSIDE."
+},{
+  id:"pyramid", tab:"CASE 18", title:"The Pyramid of Numbers", gen:"genPyramid",
+  blurb:"Ball pyramids, triangular numbers and sums: use the part before, and read it twice.",
+  rule:"Use the part before. Read it twice.",
+  steps:["Ball pyramids: each ball = the sum of the 3 balls it touches below. Work up ONE layer at a time.","All 1s on the bottom? Each layer up is ×3.","Triangular numbers: 1, 3, 6, 10, 15, 21, 28… That's how many balls are in each layer.","1 + 2 + … + n = n × (n + 1) ÷ 2. Backwards: double the total, then find two numbers NEXT to each other that multiply to make it.","Odd numbers = all numbers − even numbers. The first n odd numbers add up to n × n.","Before answering: read it twice. Altogether? Total? Only? Bottom layer?","A new part = new working. Never reuse an old answer without checking."],
+  fromTest:"From her SPGS Maths Practice Test 2: the ball pyramid, the whole pyramid vs the bottom layer, the odd numbers and the “1275” question.",
+  evidence:"The thief stacked the stolen cannonballs into a triangular pyramid with 4 layers. Their locker number is the number of balls ALTOGETHER."
+}];
+
+/* boards: count-the-joins and tap-a-ball pyramid */
+function joinsHTML(b){
+  if(!state.boards){state.boards=[0];state.marks=[null]}
+  const on=state.boards[0]===1;
+  return `<div class="board"><div class="row" style="justify-content:space-between"><span class="label">Count the joins</span><button class="btn ghost mini ${on?"on":""}" data-jn="1">${on?"Hide the joins":"🔎 Count the joins"}</button></div>
+    ${on?`<div class="bpic">${blocksSVG(b.cells,true)}</div><p class="hint"><b>${b.J} join${b.J===1?"":"s"}</b> (red). Each join hides 2 faces: one on each cube.</p>`:`<p class="hint">Tap the button to highlight every place two cubes are glued together.</p>`}</div>`}
+function pyrBoardHTML(b){
+  if(!state.boards){state.boards=[null];state.marks=[null]}
+  const L=pyrLayers(b.base), sel=state.boards[0];
+  let hl=null,selP=null,selL=-1;
+  if(sel){const [l,i,j]=sel;selL=l;selP=[i,j];hl=[[i,j],[i+1,j],[i+1,j+1]]}
+  return `<div class="board"><span class="label">How the balls stack</span><p class="hint">Tap any ball in an upper layer to see the 3 balls it sits on (they light up in the layer below).</p>
+    <div class="pyrs">${L.map((ly,k)=>`<div class="pyl"><span class="label">${k===0?"Bottom layer":k===L.length-1?"Top":"Layer "+(k+1)}</span>${pyrSVG(k===0?ly:ly.map(r=>r.map(()=>null)),{tap:k>0,L:k,sel:selL===k?selP:null,hl:selL===k+1?hl:null})}</div>`).join("")}</div>
+    ${sel?`<p class="hint">This ball = the sum of the 3 lit-up balls below it.</p>`:""}</div>`}
+
 /* ----- assemble cases ----- */
 CASES[2].puzzles.push(CASES[2].extra.shift());          // 6 originals in every first-mystery case
 CASES[0].gen="genSeating";
 CASES[1].exam=LOGIC_EXAM.concat(LOGIC_SIZE.filter(p=>p.lvl===3)); CASES[2].exam=ARGS_EXAM;
 CASES[1].extra.push(...LOGIC_SIZE.filter(p=>p.lvl===2));
-CASES.push(...NEW_CASES,...MATHS_CASES,...TENSE_CASES,...QUEST_CASES,...DIGIT_CASES);
-const GENS={genSeating,genRanking,genLiars,genGrid,genVault,genSafe,genCounting,genTense,genDigits};
+CASES.push(...NEW_CASES,...MATHS_CASES,...TENSE_CASES,...QUEST_CASES,...DIGIT_CASES,...NUM_CASES,...HEIST_CASES);
+const GENS={genSeating,genRanking,genLiars,genGrid,genVault,genSafe,genCounting,genTense,genDigits,genCoins,genVenn,genBlocks,genPyramid};
 const LEVELS=[null,{name:"Trainee",tag:"Level 1"},{name:"Detective",tag:"Level 2"},{name:"Exam level",tag:"Level 3"}];
 const UNLOCK=10;
 
@@ -1529,7 +1970,23 @@ const MYSTERIES=[
    suspects:[
      {name:"Professor Pi",role:"the maths club leader",face:"🥧",l60:false,alibi:"6(3 + 7) = 6 × 10 = 60, not 50. A number next to a bracket means multiply! Professor Pi's locker is 50."},
      {name:"Coach Count",role:"the swimming coach",face:"🏊",l60:true}],
-   thief:1,win:"6(3 + 7) = 6 × 10 = 60, and Coach Count has locker 60. Brackets first, then multiply! 🔐"}
+   thief:1,win:"6(3 + 7) = 6 × 10 = 60, and Coach Count has locker 60. Brackets first, then multiply! 🔐"},
+  {id:"canteen",key:"caught8",title:"The Canteen Caper",cases:["coins","venn"],
+   intro:"The canteen's pudding money has vanished from the till! Three people were in the kitchen at lunchtime. Crack the Coin Counter and the Venn Vault to find the thief.",
+   traits:[["l23","Locker 23","Locker 35"],["p18","Ordered 18 puddings","Ordered 6 puddings"]],
+   suspects:[
+     {name:"Chef Crumpet",role:"the cook",face:"🍳",l23:true,p18:false,alibi:"Chef Crumpet ordered 6 puddings, but 6 is only the pudding-ONLY part. In total 6 + 12 = 18 children had pudding. Evidence 2 rules him out."},
+     {name:"Mr Penny",role:"the bursar",face:"🪙",l23:false,p18:true,alibi:"Mr Penny has locker 35, but the till CAN take 35p (seven 5p coins). Never multiply the coins! Evidence 1 rules him out."},
+     {name:"Miss Sprinkle",role:"the dinner lady",face:"🧁",l23:true,p18:true}],
+   thief:2,win:"Miss Sprinkle has locker 23 (the biggest amount the till can't take: 24 to 28 is 5 ticks in a row) and ordered 18 puddings (6 pudding only + 12 both). List and tick, and middle first! 🍮"},
+  {id:"heist",key:"caught9",title:"The Strangaria Heist",cases:["painted","pyramid"],
+   intro:"The Strang Crown has been stolen from the Royal Vault of Strangaria! The thief broke through a door made of glued cubes and escaped with the royal cannonballs. Crack the Painted Blocks Lab and the Pyramid of Numbers to unmask them.",
+   traits:[["b18","Badge 18","Badge 21"],["l20","Locker 20","Locker 10"]],
+   suspects:[
+     {name:"Baron Brick",role:"the vault guard",face:"🧱",b18:true,l20:false,alibi:"Baron Brick has locker 10, but 10 is only the BOTTOM layer. Altogether: 1 + 3 + 6 + 10 = 20. Evidence 2 rules him out."},
+     {name:"Countess Cube",role:"the royal treasurer",face:"🎲",b18:false,l20:true,alibi:"Countess Cube wears badge 21, but 24 − 3 only hides one face per join. Each join hides 2: 24 − 6 = 18. Evidence 1 rules her out."},
+     {name:"Sir Pyramus",role:"the cannon keeper",face:"🔺",b18:true,l20:true}],
+   thief:2,win:"Sir Pyramus wears badge 18 (4 cubes: 24 faces − 3 joins × 2 = 18) and has locker 20 (1 + 3 + 6 + 10 balls altogether). Each join hides 2 faces, and read it twice! 👑"}
 ];
 const caseById=id=>CASES.find(c=>c.id===id);
 const mysteryOf=c=>MYSTERIES.find(m=>m.cases.includes(c.id));
@@ -1627,7 +2084,7 @@ function home(){
   const run=loadRun();
   const folder=c=>{const i=CASES.indexOf(c),p=progress[c.id],ul=unlockedLevel(c);
     const lk=caseLocked(c), fc=focusOn()&&FOCUS_IDS.includes(c.id);
-    return `<button class="folder ${lk?"locked":""} ${fc?"focuscase":""}" data-tab="${c.tab}${fc?" · 🎯 FOCUS":""}${lk?" · 🔒":""}" data-i="${i}">
+    return `<button class="folder ${lk?"locked":""} ${fc?"focuscase":""}" data-tab="${c.tab}${fc?" · 🎯 FOCUS":""}${lk?" · 🔒":""}${FREE_IDS.includes(c.id)&&!p?" · ✨ NEW":""}" data-i="${i}">
       ${p?`<span class="stamp">SOLVED</span>`:""}
       <h2>${esc(c.title)}</h2><p>${esc(c.blurb)}</p>
       <div class="meta"><span class="lvls">${[1,2,3].map(l=>`<span class="lv ${l<=ul?"open":""}">${l<=ul?"":"🔒"}L${l}</span>`).join("")}</span><span>${p?`🔍 ${casePts(c)}`:"Not started"}</span></div>
@@ -1720,9 +2177,9 @@ function puzzle(){
   const recap=npIndex(p)>=0?`<p class="recap">🚨 <b>Trap alert reminder:</b> when “not possible to tell” is an option, don't stop at your first arrangement. <b>List</b> every place the most restricted person (or pair) could go, <b>place</b> everyone else, then <b>tick ✅ or cross ❌</b> each one. One ✅ = that's your answer. Two ✅ that give different answers = not possible to tell.</p>`:"";
   const nextBtn=`<div class="row"><button class="btn" id="next">${state.pi<R.length-1?"Next puzzle →":"Close the case →"}</button></div>`;
   let fb="";
-  if(state.solved) fb=`<div class="fb good"><div class="row" style="justify-content:space-between"><strong class="pop-in">${state.praise}</strong><span class="gain">+${state.gain} 🔍</span></div>${state.streak>=2?`<p class="streak">🔥 ${state.streak} in a row!</p>`:""}<p>${esc(p.explain)}</p>${recap}</div>${nextBtn}`;
+  if(state.solved) fb=`<div class="fb good"><div class="row" style="justify-content:space-between"><strong class="pop-in">${state.praise}</strong><span class="gain">+${state.gain} 🔍</span></div>${state.streak>=2?`<p class="streak">🔥 ${state.streak} in a row!</p>`:""}${explHTML(p)}${recap}</div>${nextBtn}`;
   else if(state.tries===1) fb=`<div class="fb bad"><strong>Not quite — check this</strong><p>${esc(p.why[last]||"")}</p><p>Look at a clue below, then try again.</p></div>`;
-  else if(state.tries>=2) fb=`<div class="fb bad"><strong>The answer is ${L[p.a]}</strong><p>${esc(p.why[last]||"")}</p><p>${esc(p.explain)}</p>${recap}</div>${nextBtn}`;
+  else if(state.tries>=2) fb=`<div class="fb bad"><strong>The answer is ${L[p.a]}</strong><p>${esc(p.why[last]||"")}</p>${explHTML(p)}${recap}</div>${nextBtn}`;
   const locked=state.solved||state.tries>=2;
   app.innerHTML=`
   <div class="row" style="justify-content:space-between"><button class="btn ghost" id="back">← All cases</button><div class="row" style="gap:14px"><span class="pts">🔍 ${state.pts}</span><div class="dots">${dots}</div></div></div>
@@ -1748,8 +2205,10 @@ function puzzle(){
   app.querySelectorAll("[data-src]").forEach(b=>b.onclick=()=>{state.srcTab=b.dataset.src;render(true)});
   if(p.board) wireBoard(p.board);
 }
+function explHTML(p){return p.solve?`<div class="solved"><p class="label">🕵️ Case solved, step by step</p><ol>${p.solve.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div>`:`<p>${esc(p.explain)}</p>`}
 function choose(i){
   const p=state.round[state.pi];
+  if(state.level===3&&state.shown>0&&!progress.noBlank){progress.noBlank=true;save()}
   state.tries++; state.picked.push(i);
   if(i===p.a){state.solved=true;state.gain=state.tries===1?(state.shown===0?3:2):1;state.pts+=state.gain;
     state.streak=state.tries===1?state.streak+1:0;state.praise=PRAISE[rnd(PRAISE.length)];confetti();chime(true)}
@@ -1826,8 +2285,12 @@ const SKETCH={seats:"Draw _ _ _ _ seats (or a circle with the first person at th
   safe:"Start the smallest at 1, then 2, then 3… Shares: numbers in a row, then adjust the last one.",
   count:"Write it all out: dates in a list, or “everyone has 1, then count the extras”.",
   digits:"Range first (what totals are possible?), then the restricting clue, then test 2–3 arrangements on paper.",
+  coins:"List 1, 2, 3… and tick what you can make. Stop at a run as long as the smallest coin. The biggest unticked number is the answer.",
+  painted:"6 × cubes − 2 × joins (mark each join). Then × the area of one face. A cut makes 2 new unpainted faces.",
+  pyramid:"Write each layer as a little triangle of numbers. Underline what it asks: altogether, total or only. Use the part before.",
+  venn:"Draw two circles in a box. Middle first, then neither (outside), then fill the gap. Read again: ONLY or TOTAL?",
   tense:"Three questions: When? Finished or still going? What order? Cross out options that add details."};
-const EXAM_CASES=["seats","logic","args","rank","liars","grid","court","flaws","tense","vault","safe","count","digits"];
+const EXAM_CASES=["seats","logic","args","rank","liars","grid","court","flaws","tense","vault","safe","count","digits","coins","venn","painted","pyramid"];
 function examPick(id,level,used){
   const c=caseById(id);
   for(let t=0;t<20;t++){
@@ -1852,7 +2315,7 @@ function examSetupView(){
     <div class="levels">${[10,20].map(n=>`<button class="lvbtn ${state.exN===n?"on":""}" data-n="${n}"><b>${n} questions</b><span>${n} minutes</span><small>${ex["best"+n]!=null?`Best: ${ex["best"+n]}/${n}`:"Not tried yet"}</small></button>`).join("")}</div>
     <p class="label">How hard?</p>
     <div class="levels">${[2,3].map(l=>`<button class="lvbtn ${state.exL===l?"on":""}" data-l="${l}"><b>${LEVELS[l].tag}</b><span>${LEVELS[l].name}</span><small>${l===3?"Real exam difficulty":"A good place to start"}</small></button>`).join("")}</div>
-    ${focusOn()&&!focusDone()?`<p class="hint">🎯 Focus mode is on, so the questions are all logic, arguments and truth-tellers.</p>`:`<label class="tick"><input type="checkbox" id="exm" ${state.exMaths?"checked":""}> Include maths questions</label>`}
+    ${focusOn()&&!focusDone()?`<p class="hint">🎯 Focus mode is on, so the questions all come from your focus cases.</p>`:`<label class="tick"><input type="checkbox" id="exm" ${state.exMaths?"checked":""}> Include maths questions</label>`}
     <div class="row"><button class="btn" id="exgo">⏱️ Start the exam</button></div>
   </section>`;
   back();
@@ -1863,7 +2326,7 @@ function examSetupView(){
 }
 let examTimer=null;
 function startExam(){
-  const n=state.exN, level=state.exL, ids=focusOn()&&!focusDone()?EXAM_CASES.filter(id=>FOCUS_IDS.includes(id)):EXAM_CASES.filter(id=>state.exMaths||!["vault","safe","count","digits"].includes(id));
+  const n=state.exN, level=state.exL, ids=focusOn()&&!focusDone()?EXAM_CASES.filter(id=>FOCUS_IDS.includes(id)||(state.exMaths&&FREE_IDS.includes(id))):EXAM_CASES.filter(id=>state.exMaths||!["vault","safe","count","digits","coins","venn","painted","pyramid"].includes(id));
   const used=new Set(), qs=[]; let order=shuffle(ids);
   while(qs.length<n){if(!order.length)order=shuffle(ids);const p=examPick(order.shift(),level,used);if(p)qs.push(p)}
   state={view:"exam",exN:n,exL:level,exMaths:state.exMaths,qs,ans:Array(n).fill(null),i:0,end:Date.now()+n*60000,start:Date.now(),skipped:[]};
@@ -1983,7 +2446,7 @@ function trophies(){
    ["💯","Perfect round","6 out of 6 right first time",CASES.some(c=>(progress[c.id]||{}).best>=6)],
    ["🏆","Mystery solver","Catch your first thief",mysteries>=1],
    ["🏆🏆🏆","Master detective","Solve 3 mysteries",mysteries>=3],
-   ["👑","Case closed for good","Solve all 6 mysteries",mysteries>=MYSTERIES.length],
+   ["👑","Case closed for good",`Solve all ${MYSTERIES.length} mysteries`,mysteries>=MYSTERIES.length],
    ["🗝️","Level 2 unlocked","Score 10+ at Level 1",CASES.some(c=>unlockedLevel(c)>=2)],
    ["🎓","Exam level reached","Play any Level 3 round",CASES.some(c=>lvPts(c,3)>0)],
    ["🦉","Owl's star pupil","Finish 3 walkthroughs",Object.keys(progress.tut||{}).length>=3],
@@ -1993,7 +2456,12 @@ function trophies(){
    ["📂","Evidence expert","12+ at Level 3 in the Evidence Room",lvPts(caseById("quest"),3)>=12],
    ["⚖️","Sharp lawyer","12+ in the Courtroom and the Flaw Finders",lvPts(caseById("court"),1)>=12&&lvPts(caseById("flaws"),1)>=12],
    ["📝","Exam ready","8+ out of 10 in Exam mode",(ex.best10||0)>=8],
-   ["🗺️","Explorer","Start all 13 cases",played.length>=CASES.length],
+   ["🪙","Coin counter","12+ at Level 2 in the Coin Counter",lvPts(caseById("coins"),2)>=12],
+   ["⭕","Venn victor","12+ at Level 2 in the Venn Vault",lvPts(caseById("venn"),2)>=12],
+   ["🧊","Block builder","12+ at Level 2 in the Painted Blocks Lab",lvPts(caseById("painted"),2)>=12],
+   ["🔺","Pyramid master","12+ at Level 2 in the Pyramid of Numbers",lvPts(caseById("pyramid"),2)>=12],
+   ["✏️","Never leave it blank","Answer a Level 3 question after using a hint",!!progress.noBlank],
+   ["🗺️","Explorer",`Start all ${CASES.length} cases`,played.length>=CASES.length],
    ["⭐","Superintendent","Reach Superintendent rank",["Superintendent","Chief Superintendent"].includes(rank())]
   ];
 }
@@ -2038,23 +2506,22 @@ function achievementsView(){
   back();
 }
 
-/* ----- Focus mode: logic, arguments and truth first (parent PIN) ----- */
+/* ----- Focus mode: chosen target cases first (parent PIN) ----- */
 const FOCUS=[
- {id:"liars",lvl:3,need:10,why:"Truth-tellers: “exactly one is telling the truth”"},
- {id:"logic",lvl:3,need:12,why:"Must be true, arrows, only / some / NOT"},
- {id:"args",lvl:2,need:12,why:"Strengthen and weaken an argument"},
- {id:"court",lvl:1,need:12,why:"Hidden assumptions and best conclusions"},
- {id:"flaws",lvl:1,need:12,why:"Spot the mistake in the reasoning"},
- {id:"quest",lvl:2,need:12,why:"Quest-style sources: fact, opinion, evidence"},
- {id:"tense",lvl:2,need:12,why:"“Which other sentence must be true?” with tenses"},
+ {id:"coins",lvl:2,need:10,why:"Maths Q4: the biggest amount you can't pay (list and tick)"},
+ {id:"venn",lvl:2,need:10,why:"Maths Q5: “of these also”, “neither”: draw a Venn"},
+ {id:"painted",lvl:2,need:10,why:"SPGS: each join hides 2 faces; painted and cut blocks"},
+ {id:"pyramid",lvl:2,need:10,why:"SPGS: ball pyramids and sums. Use the part before, read it twice"},
  {id:"digits",lvl:2,need:10,why:"Pretest-style digit boxes: products, powers, brackets"}
 ];
+/* earlier focus targets (logic, arguments, truth): liars L3, logic L3, args L2, court L1, flaws L1, quest L2, tense L2, digits L2 */
 const FOCUS_IDS=FOCUS.map(f=>f.id);
 const focusOn=()=>!(progress.focus&&progress.focus.on===false);
 const focusPin=()=>(progress.focus&&progress.focus.pin)||"2711";
 const fMet=f=>lvPts(caseById(f.id),f.lvl)>=f.need;
 const focusDone=()=>FOCUS.every(fMet);
-const caseLocked=c=>focusOn()&&!focusDone()&&!FOCUS_IDS.includes(c.id);
+const FREE_IDS=["coins","venn","painted","pyramid"]; // open during Focus mode, but not Focus targets
+const caseLocked=c=>focusOn()&&!focusDone()&&!FOCUS_IDS.includes(c.id)&&!FREE_IDS.includes(c.id);
 const today=()=>new Date().toISOString().slice(0,10);
 const focusToday=()=>((progress.focusLog||{})[today()]||0);
 function focusHTML(){
@@ -2066,7 +2533,7 @@ function focusHTML(){
       <div class="tprog"><span style="width:${pct}%"></span></div></div>
       ${ok?"":`<button class="btn ${next===f?"":"ghost"} mini" data-fgo="${f.id}">${reach?"Play L"+f.lvl:"Play L"+ul}</button>`}</li>`};
   return `<section class="card focus"><div class="row" style="justify-content:space-between"><div><p class="label">🎯 Focus mode · ${met} of ${FOCUS.length} targets hit</p>
-    <h3>${focusDone()?"All focus targets hit — every case is unlocked! 🏆":"Logic · Arguments · Truth"}</h3></div>
+    <h3>${focusDone()?"All focus targets hit — every case is unlocked! 🏆":"Maths: coins · Venn · blocks · pyramids · digits"}</h3></div>
     ${next?`<button class="btn" data-fgo="${next.id}">▶ Next focus round</button>`:""}</div>
     <p class="hint">Today: <b>${focusToday()}</b> focus round${focusToday()===1?"":"s"} ${focusToday()>=2?"✅ Great work!":"· aim for 2 a day"}. ${focusDone()?"":"Other cases unlock when all the targets are hit."} Stuck? Use 🦉 Show me how inside each case.</p>
     <ol class="mlist">${FOCUS.map(row).join("")}</ol></section>`;
@@ -2204,6 +2671,46 @@ quest:{title:"How to crack Quest source questions",steps:[
  {say:"Now a cross-reference. Source A says solid fences stop hedgehogs moving. Source E shows hedgehogs were seen in 1 of 14 gardens with solid fences, but 3 of 4 gardens with a gap. Does Source E SUPPORT Source A?",ask:["Yes — fewer hedgehogs were seen where fences had no gap","No"],a:0,no:[null,"Compare: 1 out of 14 vs 3 out of 4."],ok:"Supporting evidence = facts that make the claim more likely."},
  {say:"Last trick: “Which can we be SURE is true?” A source says the school “hopes the pond will attract frogs”. Can we be sure frogs will come?",ask:["No — “hopes” isn't “will”","Yes"],a:0,no:[null,"Hoping doesn't make it certain."],ok:"Only choose what the sources really show. Words like definitely, all, every and will usually go too far. Question first, then the source — you've got it!"}
 ]},
+coins:{title:"How to crack coin-amount puzzles",steps:[
+ {say:"This is Q4 from your maths paper. Don't guess and don't multiply! There's a routine that always works: LIST AND TICK.",puzzle:"In Strangaria, the only coins are worth <b>5, 7 and 10</b> strangs.<br><b>What is the largest amount that can NOT be paid exactly?</b>"},
+ {say:"First: does the 10 coin help?",ask:["No, 10 is just 5 + 5, which you could already make","Yes, it makes lots of new amounts"],a:0,no:[null,"Any amount you make with a 10, you can make with two 5s instead. So it's really just 5s and 7s."],ok:"So it's really just 5s and 7s. Spotting a useless coin saves time!"},
+ {say:"Write 1, 2, 3, 4… and tick the ones you CAN pay. Can you pay 12?",ask:["Yes: 5 + 7","No"],a:0,no:[null,"Try one 5 and one 7."],ok:"Tick 12 ✓."},
+ {say:"Can you pay 13?",ask:["No: no mix of 5s and 7s makes 13","Yes"],a:0,no:[null,"Try it: 5 + 5 = 10, 5 + 7 = 12, 7 + 7 = 14. Nothing makes 13."],ok:"Leave 13 unticked ✗."},
+ {say:"Here's the whole list. Look at 24, 25, 26, 27, 28. How many ticks in a row is that?",puzzle:`<b>5, 7 (and 10)</b>: ✓ = can pay<div class="ticks">${Array.from({length:30},(_,i)=>{const n=i+1,ok=coinTable([5,7],30)[n];return `<span class="tk ${ok?"good":"bad"} ${n>=24&&n<=28?"run":""}">${n}<small>${ok?"✓":"✗"}</small></span>`}).join("")}</div>`,ask:["5, the same as the smallest coin","4"],a:0,no:[null,"Count again: 24, 25, 26, 27, 28."],ok:"Five in a row = STOP! Add a 5 to each one and you get 29 to 33, then 34 to 38… forever."},
+ {say:"So what's the answer?",ask:["23, the biggest number left unticked","28","35 (5 × 7)"],a:0,no:[null,"28 CAN be paid: 7 + 7 + 7 + 7. Look for the biggest UNticked number.","Multiplying isn't the method: 35 = seven 5s, so you CAN pay it!"],ok:"23! That's exactly how the mark scheme does it."},
+ {say:"Your turn. Coins worth 3p and 5p. What's the largest amount you can't make?",puzzle:"Coins worth <b>3p and 5p</b>.<br><b>What is the largest amount you can NOT make exactly?</b>",ask:["7p","8p","15p"],a:0,no:[null,"8 = 3 + 5 ✓","15 = 5 + 5 + 5 ✓, and you should never multiply the coins!"],ok:"Ticks: 3, 5, 6, 8, 9, 10. That's 3 in a row (the smallest coin is 3), so stop. The biggest unticked is 7p."},
+ {say:"One more: coins worth 4p and 7p. Smallest coin is 4, so how many ticks in a row do you need before you stop?",puzzle:"Coins worth <b>4p and 7p</b>.<br><b>What is the largest amount you can NOT make exactly?</b>",ask:["4 in a row","7 in a row","2 in a row"],a:0,no:[null,"The run is as long as the SMALLEST coin.","The run is as long as the SMALLEST coin."],ok:"Ticks: 4, 7, 8, 11, 12, 14, 15, 16, then 18, 19, 20, 21 is 4 in a row. The biggest unticked is 17p. Now use the tick board in the case!"}
+]},
+venn:{title:"How to crack “both” and “neither” puzzles",steps:[
+ {say:"This is Q5 from your maths paper. When a question says “of these also”, “both”, “or both” or “neither”, DRAW A VENN: two overlapping circles in a box.",puzzle:`36 children had lunch. 23 had chicken. <b>12 of these</b> also had pudding. 7 had neither.<br><b>How many had pudding in total?</b>${vennPic("Chicken","Pudding",["","","",""],36)}`},
+ {say:"Where do the 12 go?",ask:["In the MIDDLE: they had chicken AND pudding","In the pudding circle only","Add them on to the 23"],a:0,no:[null,"“12 of these” means 12 of the 23 chicken children. So they had both.","Trap! The 12 are already INSIDE the 23."],ok:"Middle first. Always!"},
+ {say:"How many had chicken but NO pudding?",puzzle:`36 children had lunch. 23 had chicken. <b>12 of these</b> also had pudding. 7 had neither.<br><b>How many had pudding in total?</b>${vennPic("Chicken","Pudding",["","12","",""],36)}`,ask:["11 (23 − 12)","23","35 (23 + 12)"],a:0,no:[null,"23 is the whole chicken circle, middle included.","Trap! The 12 are already counted in the 23."],ok:"Chicken only = 11."},
+ {say:"Where do the 7 who had neither go?",puzzle:`36 children had lunch. 23 had chicken. <b>12 of these</b> also had pudding. 7 had neither.<br><b>How many had pudding in total?</b>${vennPic("Chicken","Pudding",["11","12","",""],36)}`,ask:["Outside both circles, inside the box","In the middle"],a:0,no:[null,"The middle is for BOTH. Neither = outside."],ok:"Neither = outside."},
+ {say:"Fill the gap. 36 altogether, and 11 + 12 + 7 = 30 are already placed. Pudding ONLY = ?",puzzle:`36 children had lunch. 23 had chicken. <b>12 of these</b> also had pudding. 7 had neither.<br><b>How many had pudding in total?</b>${vennPic("Chicken","Pudding",["11","12","","7"],36)}`,ask:["6","13","18"],a:0,no:[null,"36 − 23 = 13 forgets the 7 who had neither.","18 is the pudding TOTAL. First find the part outside the chicken circle."],ok:"Pudding only = 6. Check: 11 + 12 + 6 + 7 = 36 ✓"},
+ {say:"Now read the question again. It says pudding IN TOTAL. So the answer is…",puzzle:`36 children had lunch. 23 had chicken. <b>12 of these</b> also had pudding. 7 had neither.<br><b>How many had pudding in total?</b>${vennPic("Chicken","Pudding",["11","12","6","7"],36)}`,ask:["18 (6 + 12)","6"],a:0,no:[null,"Trap! “In total” means the WHOLE pudding circle, both parts."],ok:"18! The two traps: the 12 are already in the 23, and “total” means both parts."},
+ {say:"Your turn. 30 children. 18 play football. 7 of these also play tennis. 5 play neither. How many play tennis?",puzzle:`30 children. 18 play football. <b>7 of these</b> also play tennis. 5 play neither.<br><b>How many play tennis?</b>${vennPic("Football","Tennis",["","","",""],30)}`,ask:["14","7","12"],a:0,no:[null,"7 is just the middle (both).","30 − 18 = 12 forgets the 5 who play neither."],ok:"Middle 7, football only 11, neither 5, so tennis only = 30 − 11 − 7 − 5 = 7. Tennis = 7 + 7 = 14."},
+ {say:"Last one: 40 people. 25 drink tea. 10 of these also drink coffee. 6 drink neither. How many drink coffee?",puzzle:`40 people. 25 drink tea. <b>10 of these</b> also drink coffee. 6 drink neither.<br><b>How many drink coffee?</b>${vennPic("Tea","Coffee",["","","",""],40)}`,ask:["19","9","15"],a:0,no:[null,"9 is coffee ONLY. Add the middle!","40 − 25 = 15 forgets the 6 who drink neither."],ok:"Middle 10, tea only 15, neither 6, coffee only = 40 − 15 − 10 − 6 = 9, so coffee = 9 + 10 = 19. Middle first, outside next, fill the gap, then ONLY or TOTAL? Now crack the case!"}
+]},
+painted:{title:"How to crack painted-block puzzles",steps:[
+ {say:"Like the H-shape on your SPGS paper, but with new numbers. Step 1: count the cubes. There are 8.",puzzle:`Eight 1 cm cubes are glued face to face into an H-shape, lying flat.<div class="bpic">${blocksSVG(SHAPES.H(3,2).cells,false)}</div><b>What is the total surface area?</b>`},
+ {say:"Before gluing, how many faces are there altogether?",ask:["48 (8 × 6)","8","36"],a:0,no:[null,"Each cube has 6 faces!","8 × 6 = 48."],ok:"48 faces before gluing."},
+ {say:"Now count the joins. They're shown in red. How many?",puzzle:`Eight 1 cm cubes are glued face to face into an H-shape, lying flat.<div class="bpic">${blocksSVG(SHAPES.H(3,2).cells,true)}</div><b>What is the total surface area?</b>`,ask:["7","5","14"],a:0,no:[null,"Count every red line: 2 in each side column, and 3 along the middle bar.","14 is the hidden faces. Count the joins first."],ok:"7 joins."},
+ {say:"How many faces does each join hide?",ask:["2, one on each cube","1"],a:0,no:[null,"That was the slip on your paper! When two cubes are glued, BOTH touching faces disappear."],ok:"2! So 7 joins hide 14 faces."},
+ {say:"So how many faces are on the outside?",ask:["34 (48 − 14)","41 (48 − 7)","48"],a:0,no:[null,"Each join hides 2: take away 14, not 7.","The glued faces are hidden."],ok:"34 faces, and each is 1 cm², so 34 cm². Rule: 6 × cubes − 2 × joins."},
+ {say:"If the cubes had 2 cm sides instead, what would the surface area be?",ask:["34 × 4 = 136 cm²","34 × 2 = 68 cm²"],a:0,no:[null,"One face is 2 cm × 2 cm = 4 cm², not 2."],ok:"Area of one face = side × side. Then multiply."},
+ {say:"Painted rods! Three 3 × 1 × 1 rods are painted all over: two yellow and one blue. Then they're glued side by side. Glued faces disappear. How much yellow can you still see?",puzzle:`Three 3 cm × 1 cm × 1 cm rods are painted all over: <b>two are painted yellow and one is painted blue</b>. They are glued long sides together (seen from above):<div class="bpic">${rodsSVG(3,["y","y","b"])}</div><b>How many cm² of the outside are still yellow?</b>`,ask:["19 cm²","28 cm²","14 cm²"],a:0,no:[null,"28 is the yellow BEFORE gluing. The glued long sides can't be seen any more!","Don't forget the little ends: 1 cm² at each end of every rod."],ok:"Edge rod: top 3 + bottom 3 + ends 2 + outer side 3 = 11. Middle rod: 3 + 3 + 2 = 8. Total 19 cm²."},
+ {say:"Last one: a cut makes NEW faces with no paint. This painted 6 × 2 × 2 block is cut into 3 equal pieces. Unpainted : painted for all the pieces?",puzzle:`A 6 cm × 2 cm × 2 cm block is painted all over, then cut into 3 equal pieces.<div class="bpic">${cutSVG(6,2,2,3)}</div><b>Unpainted area : painted area, in its simplest form?</b>`,ask:["2 : 7","7 : 2","1 : 7"],a:0,no:[null,"Unpainted comes FIRST. Read it twice!","Each cut makes TWO new faces, one on each side."],ok:"2 cuts × 2 new faces × 4 cm² = 16 unpainted. Painted = 2 × (12 + 12 + 4) = 56. 16 : 56 = 2 : 7 (÷ 8). Now crack the case!"}
+]},
+pyramid:{title:"How to crack number pyramids",steps:[
+ {say:"Each ball's number is the SUM of the 3 balls it touches in the layer below. Read it twice!",puzzle:`${PYR_INTRO}<br>A 3-layer pyramid with 1 on every bottom ball:${pyrPic(triBase(3,()=>1),false)}`},
+ {say:"A ball in layer 2 touches three 1s. What's its number?",ask:["3","1","2"],a:0,no:[null,"Add the 3 balls it touches.","It touches THREE balls."],ok:"1 + 1 + 1 = 3."},
+ {say:"And the top ball?",ask:["9 (3 + 3 + 3)","6","27"],a:0,no:[null,"It touches the three 3s in layer 2.","That would be one more layer."],ok:"All 1s on the bottom → each layer up is ×3."},
+ {say:"Now ONE bottom ball changes to 2. Is the top still 9?",puzzle:`Same pyramid, but one bottom ball is now 2:${pyrPic(triBase(3,(i,j)=>i===1&&j===0?2:1),false)}`,ask:["No. Work it out again: 11","Yes, still 9","10 (just add 1)"],a:0,no:[null,"That's the trap from your paper: reusing the old number. A new bottom means new working!","That 2 is touched by TWO balls in layer 2, so it counts twice. Work it out layer by layer."],ok:"Layer 2: 4, 4, 3. Top: 4 + 4 + 3 = 11."},
+ {say:"Counting balls. A pyramid has 5 layers: 1, 3, 6, 10, 15. How many balls ALTOGETHER?",ask:["35","15","25"],a:0,no:[null,"15 is the bottom layer only. “Altogether” means every layer!","The layers are triangular numbers, not squares."],ok:"1 + 3 + 6 + 10 + 15 = 35. Always check: altogether, total, or only?"},
+ {say:"Run the formula backwards: 1 + 2 + … + N = 820. What is N?",ask:["40 (40 × 41 = 1640)","41","29"],a:0,no:[null,"41 × 42 ÷ 2 = 861. Too big.","Don't square-root 820. Double it first: 1640. Then find two numbers next to each other that multiply to 1640."],ok:"Double: 1640. The square root is about 40.5, so try 40 × 41 = 1640 ✓."},
+ {say:"Use the part before! (a) 1 + 2 + … + 40 = 820. (b) 2 + 4 + … + 40 = 420. (c) What is 1 + 3 + 5 + … + 39?",ask:["400","420","410"],a:0,no:[null,"That's part (b), the even numbers.","Odd numbers = all numbers − even numbers."],ok:"820 − 420 = 400. Check: the first 20 odd numbers make 20 × 20 = 400 ✓."},
+ {say:"Last rule: NEVER leave it blank. Stuck? What should you do?",ask:["Use a hint, then have a go","Leave it blank and move on"],a:0,no:[null,"A blank always scores 0. A sensible try might score!"],ok:"Use a hint and have a go. There's a ✏️ badge for answering a Level 3 question after using a hint. Now crack the case!"}
+]},
 digits:{title:"How to crack digit-box puzzles",steps:[
  {say:"These are the Pretest Plus drag-and-drop puzzles. One method cracks them all: RANGE first, then the clue that RESTRICTS it, then TEST 2–3 options on paper.",puzzle:"<b>Puzzle 1:</b> Use 1, 2, 3, 4, 5 once each to make <b>□□□ × □□</b> as LARGE as possible."},
  {say:"Where should the biggest digits go?",ask:["At the front of BOTH numbers","All in the three-digit number","At the end"],a:0,no:[null,"Then the two-digit number is tiny — that loses a lot.","The end is worth the least!"],ok:"5 and 4 start the two numbers."},
@@ -2312,6 +2819,10 @@ function slotsHTML(b){
 function boardHTML(b,p){
   if(b.type==="grid") return gridHTML(b);
   if(b.type==="slots") return slotsHTML(b);
+  if(b.type==="ticks") return ticksHTML(b);
+  if(b.type==="venn") return vennHTML(b);
+  if(b.type==="joins") return joinsHTML(b);
+  if(b.type==="pyr") return pyrBoardHTML(b);
   const n=b.names.length, k=npIndex(p);
   if(!state.boards){state.boards=[Array(n).fill(-1)];state.marks=[null]}
   const seatBtn=(a,i,label)=>{const v=state.boards[a][i];
@@ -2356,6 +2867,18 @@ function gridHTML(b){
     <p class="hint">Tap a box to cycle: ${b.values.slice(1).join(" → ")} → empty.${b.countF?" The last column counts the lies (F) in each row.":""}</p>${h}</div>`;
 }
 function wireBoard(b){
+  if(b.type==="joins"){app.querySelectorAll("[data-jn]").forEach(btn=>btn.onclick=()=>{state.boards[0]=state.boards[0]?0:1;render(true)});return}
+  if(b.type==="pyr"){app.querySelectorAll("[data-pb]").forEach(g=>g.onclick=()=>{const v=g.dataset.pb.split(",").map(Number);state.boards[0]=state.boards[0]&&state.boards[0].join()===v.join()?null:v;render(true)});return}
+  if(b.type==="ticks"){
+    app.querySelectorAll("[data-tk]").forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.tk;state.boards[0][i]=(state.boards[0][i]+1)%3;render(true)});
+    app.querySelectorAll("[data-clr]").forEach(btn=>btn.onclick=()=>{state.boards[0]=state.boards[0].map(()=>0);render(true)});
+    return;
+  }
+  if(b.type==="venn"){
+    app.querySelectorAll("[data-vn]").forEach(inp=>inp.oninput=()=>{inp.value=inp.value.replace(/[^0-9]/g,"");state.boards[0][+inp.dataset.vn]=inp.value;const o=document.getElementById("vsum");if(o)o.innerHTML=vennSums(b)});
+    app.querySelectorAll("[data-clr]").forEach(btn=>btn.onclick=()=>{state.boards[0]=["","","",""];render(true)});
+    return;
+  }
   if(b.type==="slots"){
     app.querySelectorAll("[data-db]").forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.db,v=state.boards[0];
       let x=v[i]+1;if(x>=b.digits.length)x=-1;v[i]=x;
