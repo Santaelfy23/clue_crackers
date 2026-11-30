@@ -181,6 +181,10 @@ svg.qchart{width:100%;max-width:420px;display:block;margin:0 auto}
 .pyrs{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:flex-end;margin:6px 0}
 .pyl{display:grid;justify-items:center;gap:2px;min-width:60px}.psvg{height:auto;display:block}
 .solved{display:grid;gap:4px}.solved ol{margin:0;padding-left:1.3em;display:grid;gap:4px}
+.tower{display:grid;gap:4px;justify-items:center;margin:8px 0}.trow{display:flex;gap:4px}
+.brick{width:54px;height:38px;border:1.5px solid var(--line);border-radius:4px;display:grid;place-items:center;font-weight:700;font-size:1rem;background:color-mix(in srgb,#c0603a 22%,var(--raised));color:var(--fg);text-align:center;font-family:inherit;padding:0}
+.brick.tgt{outline:3px solid var(--manila);outline-offset:1px}.brick.hl{background:var(--manila);color:var(--btn-ink)}
+.tlin{font:inherit;color:var(--fg);background:var(--raised);border:1.5px solid var(--line);border-radius:6px;padding:4px 6px;text-align:center}
 .dbox{width:44px;height:50px;border:2px dashed var(--line);border-radius:8px;background:var(--raised);font-size:1.4rem;font-weight:700;color:var(--fg)}
 .dbox.filled{border-style:solid;border-color:var(--btn);color:var(--manila)}
 .dbox.sup{width:32px;height:34px;font-size:1rem;margin-left:-4px;margin-top:-6px}
@@ -1567,17 +1571,22 @@ function genCoins(level){level=level||1;
 }
 
 const VENN_THEMES=[
- {who:"children had lunch in the canteen",A:"had chicken",B:"had pudding",Aw:"Chicken",Bw:"Pudding",also:"had pudding",nei:"had neither chicken nor pudding",bothP:"had both chicken and pudding",
-  q:{aonly:"How many children had chicken but NO pudding?",bonly:"How many children had pudding but NO chicken?",btot:"How many children had pudding <u>in total</u>?",one:"How many children had exactly ONE of chicken or pudding?",notb:"How many children did <u>not</u> have pudding?",both:"How many children had BOTH chicken and pudding?",nei:"How many children had neither?"}},
- {who:"children in Year 6 were asked about sport",A:"play football",B:"play tennis",Aw:"Football",Bw:"Tennis",also:"play tennis",nei:"play neither sport",bothP:"play both sports",
-  q:{aonly:"How many children play football but NOT tennis?",bonly:"How many children play tennis but NOT football?",btot:"How many children play tennis <u>altogether</u>?",one:"How many children play exactly ONE of the two sports?",notb:"How many children do <u>not</u> play tennis?",both:"How many children play BOTH sports?",nei:"How many children play neither sport?"}},
- {who:"people visited the café",A:"ordered tea",B:"ordered coffee",Aw:"Tea",Bw:"Coffee",also:"ordered coffee",nei:"ordered neither",bothP:"ordered both tea and coffee",
-  q:{aonly:"How many people ordered tea but NO coffee?",bonly:"How many people ordered coffee but NO tea?",btot:"How many people ordered coffee <u>in total</u>?",one:"How many people ordered exactly ONE of tea or coffee?",notb:"How many people did <u>not</u> order coffee?",both:"How many people ordered BOTH tea and coffee?",nei:"How many people ordered neither?"}},
- {who:"children are in Class 6P",A:"have a dog",B:"have a cat",Aw:"Dog",Bw:"Cat",also:"have a cat",nei:"have neither a dog nor a cat",bothP:"have both a dog and a cat",
-  q:{aonly:"How many children have a dog but NO cat?",bonly:"How many children have a cat but NO dog?",btot:"How many children have a cat <u>altogether</u>?",one:"How many children have exactly ONE of a dog or a cat?",notb:"How many children do <u>not</u> have a cat?",both:"How many children have BOTH a dog and a cat?",nei:"How many children have neither pet?"}},
- {who:"children go to the music club",A:"play the piano",B:"play the violin",Aw:"Piano",Bw:"Violin",also:"play the violin",nei:"play neither instrument",bothP:"play both instruments",
-  q:{aonly:"How many children play the piano but NOT the violin?",bonly:"How many children play the violin but NOT the piano?",btot:"How many children play the violin <u>in total</u>?",one:"How many children play exactly ONE of the two instruments?",notb:"How many children do <u>not</u> play the violin?",both:"How many children play BOTH instruments?",nei:"How many children play neither instrument?"}}
+ {who:"children having lunch in the canteen",noun:"children",Aw:"Chicken",Bw:"Pudding",A:"had chicken",B:"had pudding",also:"had pudding",bothP:"had chicken and pudding",nei:"had neither chicken nor pudding",nA:"did not have chicken",nB:"did not have pudding",
+  q:{aonly:"How many children had chicken but NO pudding?",bonly:"How many children had pudding but NO chicken?",btot:"How many children had pudding <u>in total</u>?",one:"How many children had exactly ONE of chicken or pudding?",notb:"How many children did <u>not</u> have pudding?",both:"How many children had BOTH chicken and pudding?",nei:"How many children had NEITHER?"}},
+ {who:"children in Year 6",noun:"children",Aw:"Football",Bw:"Tennis",A:"play football",B:"play tennis",also:"play tennis",bothP:"play football and tennis",nei:"play neither sport",nA:"do not play football",nB:"do not play tennis",
+  q:{aonly:"How many children play football but NOT tennis?",bonly:"How many children play tennis but NOT football?",btot:"How many children play tennis <u>altogether</u>?",one:"How many children play exactly ONE of the two sports?",notb:"How many children do <u>not</u> play tennis?",both:"How many children play BOTH sports?",nei:"How many children play NEITHER sport?"}},
+ {who:"people in the café",noun:"people",Aw:"Tea",Bw:"Coffee",A:"ordered tea",B:"ordered coffee",also:"ordered coffee",bothP:"ordered tea and coffee",nei:"ordered neither",nA:"did not order tea",nB:"did not order coffee",
+  q:{aonly:"How many people ordered tea but NO coffee?",bonly:"How many people ordered coffee but NO tea?",btot:"How many people ordered coffee <u>in total</u>?",one:"How many people ordered exactly ONE of tea or coffee?",notb:"How many people did <u>not</u> order coffee?",both:"How many people ordered BOTH?",nei:"How many people ordered NEITHER?"}},
+ {who:"pupils in Class 6R",noun:"pupils",Aw:"Cats",Bw:"Dogs",A:"have a cat",B:"have a dog",also:"have a dog",bothP:"have a cat and a dog",nei:"have neither a cat nor a dog",nA:"do not have a cat",nB:"do not have a dog",
+  q:{aonly:"How many pupils have a cat but NO dog?",bonly:"How many pupils have a dog but NO cat?",btot:"How many pupils have a dog <u>altogether</u>?",one:"How many pupils have exactly ONE of a cat or a dog?",notb:"How many pupils do <u>not</u> have a dog?",both:"How many pupils have BOTH a cat and a dog?",nei:"How many pupils have NEITHER?"}},
+ {who:"sweets in a jar",noun:"sweets",Aw:"Wrapped",Bw:"Toffee",A:"are wrapped",B:"are toffees",also:"are toffees",bothP:"are wrapped toffees",nei:"are neither wrapped nor toffees",nA:"are not wrapped",nB:"are not toffees",
+  q:{aonly:"How many sweets are wrapped but are NOT toffees?",bonly:"How many toffees are NOT wrapped?",btot:"How many toffees are there <u>in total</u>?",one:"How many sweets are wrapped OR toffees, but not both?",notb:"How many sweets are <u>not</u> toffees?",both:"How many sweets are wrapped toffees?",nei:"How many sweets are NEITHER wrapped nor toffees?"}},
+ {who:"pupils in the sports club",noun:"pupils",Aw:"Swim",Bw:"Run",A:"swim",B:"run",also:"run",bothP:"swim and run",nei:"do neither",nA:"do not swim",nB:"do not run",
+  q:{aonly:"How many pupils swim but do NOT run?",bonly:"How many pupils run but do NOT swim?",btot:"How many pupils run <u>altogether</u>?",one:"How many pupils do exactly ONE of the two?",notb:"How many pupils do <u>not</u> run?",both:"How many pupils swim AND run?",nei:"How many pupils do NEITHER?"}},
+ {who:"children in the music club",noun:"children",Aw:"Piano",Bw:"Violin",A:"play the piano",B:"play the violin",also:"play the violin",bothP:"play the piano and the violin",nei:"play neither instrument",nA:"do not play the piano",nB:"do not play the violin",
+  q:{aonly:"How many children play the piano but NOT the violin?",bonly:"How many children play the violin but NOT the piano?",btot:"How many children play the violin <u>in total</u>?",one:"How many children play exactly ONE instrument?",notb:"How many children do <u>not</u> play the violin?",both:"How many children play BOTH?",nei:"How many children play NEITHER instrument?"}}
 ];
+const VENN_STEPS=["Step 1 – DRAW a box (everyone) with two overlapping circles.","Step 2 – PLACE each number. Is it BOTH, ONLY, NEITHER, a WHOLE CIRCLE or EVERYONE?","Step 3 – FIND the missing part. Rule 1: whole circle = only part + middle. Rule 2: everyone = A only + middle + B only + neither.","Step 4 – CHECK all 4 parts add up to everyone, then RE-READ: ONLY, TOTAL, BOTH or NEITHER?"];
 function vennPic(Aw,Bw,v,T){
   const t=x=>x===null||x===undefined||x===""?"?":x;
   return `<div class="vpic"><svg viewBox="0 0 300 180" role="img" aria-label="Venn diagram: ${esc(Aw)} only ${t(v[0])}, both ${t(v[1])}, ${esc(Bw)} only ${t(v[2])}, neither ${t(v[3])}">
@@ -1594,39 +1603,49 @@ function vennPic(Aw,Bw,v,T){
   ${T?`<text x="30" y="168" fill="var(--muted)" font-size="12">Total ${T}</text>`:""}</svg></div>`;
 }
 function genVenn(level){level=level||1;
-  for(let t=0;t<200;t++){
+  for(let t=0;t<300;t++){
     const th=VENN_THEMES[rnd(VENN_THEMES.length)];
-    const T=24+rnd(22), A=10+rnd(T-20), x=3+rnd(Math.max(1,A-5)), n=2+rnd(8), aonly=A-x, bonly=T-A-n;
-    if(aonly<3||bonly<3||x>=A) continue;
-    const B=bonly+x;
-    const kinds=level===1?["aonly","bonly","bonly"]:level===2?["btot","btot","one","bonly"]:["both","nei","notb","btot"];
-    const kind=kinds[rnd(kinds.length)];
-    let facts, ans, M=[];
-    const std=`<p>${T} ${th.who}.</p><ul><li>${A} ${th.A}.</li><li>${x} of these also ${th.also}.</li><li>${n} ${th.nei}.</li></ul>`;
-    const totalForm=`<p>${T} ${th.who}.</p><ul><li>${A} ${th.A}.</li><li>${B} ${th.B}.</li>${kind==="both"?`<li>${n} ${th.nei}.</li>`:`<li>${x} ${th.bothP}.</li>`}</ul>`;
-    const pairTxt=`Middle first: both = ${x}. ${th.Aw} only = ${A} − ${x} = ${aonly}. Neither = ${n} (outside the circles). ${th.Bw} only = ${T} − ${aonly} − ${x} − ${n} = ${bonly}.`;
-    if(kind==="aonly"){facts=std;ans=aonly;M=[[A,`${A} is everyone in the ${th.Aw} circle, including the ${x} in the middle. “But NO ${th.Bw.toLowerCase()}” means take the middle away: ${A} − ${x}.`],[A+x,`Trap! The ${x} are already INSIDE the ${A}. Don't add them on: take them away.`],[bonly,`That's the ${th.Bw} ONLY part. The question asks about ${th.Aw}.`]]}
-    if(kind==="bonly"){facts=std;ans=bonly;M=[[T-A,`Don't forget the ${n} outside both circles (neither): ${T} − ${A} − ${n}.`],[B,`${B} is the whole ${th.Bw} circle. “But NO ${th.Aw.toLowerCase()}” means only the outside part: ${bonly}.`],[T-A-n-x,`Trap! The ${x} are already inside the ${A}, so don't take them away twice.`],[x,`${x} is the middle (both). The question asks for ${th.Bw} ONLY.`]]}
-    if(kind==="btot"){facts=std;ans=B;M=[[bonly,`That's ${th.Bw} ONLY. The question says “in total”: add the middle too: ${bonly} + ${x}.`],[T-A,`${T} − ${A} forgets the ${n} who are outside both circles. Then add the middle ${x}.`],[T-n,`${T} − ${n} counts everyone in EITHER circle, not just ${th.Bw}.`],[T-A-n-x,`Trap! Don't take the ${x} away twice: they are already inside the ${A}.`]]}
-    if(kind==="one"){facts=std;ans=aonly+bonly;M=[[T-n,`${T} − ${n} also includes the ${x} in the middle, who have BOTH. Exactly one = the two outer parts only.`],[A+bonly,`${A} includes the middle. Use ${th.Aw} ONLY: ${aonly}.`],[bonly,`That's only one of the two outer parts. Add ${th.Aw} only (${aonly}) too.`]]}
-    if(kind==="notb"){facts=std;ans=aonly+n;M=[[aonly,`Don't forget the ${n} outside both circles: they didn't have ${th.Bw.toLowerCase()} either!`],[T-bonly,`${T} − ${bonly} only takes away ${th.Bw} ONLY. The ${x} in the middle had ${th.Bw.toLowerCase()} too.`],[T-x,`Not ${th.Bw} = everything outside the ${th.Bw} circle: ${th.Aw} only + neither.`]]}
-    if(kind==="both"){facts=totalForm;ans=x;M=[[A+B-T,`${A} + ${B} − ${T} forgets the ${n} outside the circles. Inside the circles there are ${T} − ${n} = ${T-n}.`],[A+B,`That's just adding. The overlap is how many are counted TWICE: (${A} + ${B}) − ${T-n}.`],[T-n,`${T-n} is how many are in at least one circle. The middle is (${A} + ${B}) − ${T-n}.`]]}
-    if(kind==="nei"){facts=totalForm;ans=n;M=[[T-A-B,`${T} − ${A} − ${B} takes the ${x} in the middle away twice. Add them back: ${T} − (${A} + ${B} − ${x}).`],[T-A,`That forgets the ${th.Bw} circle.`],[T-(A+B-x)+x,`In the circles: ${A} + ${B} − ${x} = ${A+B-x}. Neither = ${T} − ${A+B-x}.`]]}
-    if(ans<=0) continue;
-    const seen=new Set([ans]), use=[];
+    const ao=2+rnd(14),x=2+rnd(12),bo=2+rnd(12),n=2+rnd(9),T=ao+x+bo+n,A=ao+x,B=bo+x;
+    if(T<22||T>50) continue;
+    const types=level===1?[1]:level===2?[1,2]:[1,2,3];
+    const type=types[rnd(types.length)];
+    const asks=type===1?(level===3?["aonly","bonly","nei","one"]:["aonly","bonly","nei","nei"])
+      :type===2?(level===3?["btot","bonly","aonly","notb"]:["btot","btot","bonly"])
+      :["both","aonly","bonly","one"];
+    const wordy=level>=2;
+    const ask=asks[rnd(asks.length)];
+    const val={aonly:ao,bonly:bo,btot:B,nei:n,both:x,one:ao+bo,notb:ao+n}[ask];
+    const lab={aonly:`${th.Aw} ONLY`,bonly:`${th.Bw} ONLY`,btot:`${th.Bw} in TOTAL (only + middle)`,nei:"NEITHER (outside the circles)",both:"BOTH (the middle)",one:`EXACTLY ONE (${th.Aw} only + ${th.Bw} only)`,notb:`NOT ${th.Bw} (${th.Aw} only + neither)`}[ask];
+    const neiTxt=wordy&&rnd(2)?`${th.nA} and ${th.nB}`:th.nei, bothTxt=wordy&&rnd(2)?`${th.bothP}, both at once`:th.bothP;
+    const facts=type===1?[`${A} ${th.A}.`,`${B} ${th.B}.`,`${x} ${bothTxt}.`]:type===2?[`${A} ${th.A}.`,`${x} of these also ${th.also}.`,`${n} ${neiTxt}.`]:[`${A} ${th.A}.`,`${B} ${th.B}.`,`${n} ${neiTxt}.`];
+    if(wordy&&type!==2) facts.sort(()=>rnd(3)-1);
+    const q=`<p>${wordy?`A survey asked all ${T} ${th.who} some questions.`:`There are ${T} ${th.who}.`}</p><ul>${facts.map(f=>`<li>${f}</li>`).join("")}</ul><p class="ask">${th.q[ask]}</p>`;
+    const place=[`${T} → EVERYONE (the box)`,`${A} ${th.A} → the WHOLE ${th.Aw} circle`];
+    if(type!==2) place.push(`${B} ${th.B} → the WHOLE ${th.Bw} circle`);
+    if(type!==3) place.push(type===1?`${x} ${bothTxt} → BOTH (the middle)`:`“${x} of these also ${th.also}” → BOTH (the middle)`);
+    if(type!==1) place.push(`${n} ${neiTxt} → NEITHER (outside the circles)`);
+    const find=type===1?[`${th.Aw} only = ${A} − ${x} = ${ao} (Rule 1)`,`${th.Bw} only = ${B} − ${x} = ${bo} (Rule 1)`,`Neither = ${T} − ${ao} − ${x} − ${bo} = ${n} (Rule 2)`]
+      :type===2?[`${th.Aw} only = ${A} − ${x} = ${ao} (Rule 1)`,`${th.Bw} only = ${T} − ${ao} − ${x} − ${n} = ${bo} (Rule 2)`,`Whole ${th.Bw} circle = ${bo} + ${x} = ${B} (Rule 1)`]
+      :[`In at least one circle = everyone − neither = ${T} − ${n} = ${T-n}`,`Both = ${A} + ${B} − ${T-n} = ${x} (the middle got counted twice)`,`${th.Aw} only = ${A} − ${x} = ${ao}, ${th.Bw} only = ${B} − ${x} = ${bo} (Rule 1)`];
+    const solve=[`Step 1 – DRAW: a box for all ${T} ${th.noun}, with two overlapping circles: ${th.Aw} and ${th.Bw}.`,`Step 2 – PLACE: ${place.join("; ")}.`,`Step 3 – FIND: ${find.join("; ")}.`,`Step 4 – CHECK: ${ao} + ${x} + ${bo} + ${n} = ${T} ✓. RE-READ: it asks for ${lab} → ${val}.`];
+    const M={
+      aonly:[[A,`${A} is the WHOLE ${th.Aw} circle. Rule 1: only = whole − middle.`],[bo,`That's ${th.Bw} only. Re-read the question.`],[x,"That's the middle (both)."]],
+      bonly:[[B,`${B} is the WHOLE ${th.Bw} circle. Rule 1: only = whole − middle.`],[T-A,`Don't forget the ${n} outside the circles (neither). Rule 2.`],[T-A-n-x,"Trap! The middle is already inside the first circle. Don't take it away twice."],[x,"That's the middle (both)."],[ao,`That's ${th.Aw} only. Re-read the question.`]],
+      btot:[[bo,`Trap! ${bo} is ${th.Bw} ONLY. Re-read: the question wants the WHOLE ${th.Bw} circle = only + middle.`],[T-A,`That forgets the ${n} who are neither. Use Rule 2 first.`],[T-n,"That's everyone in at least one circle, not just this one."]],
+      nei:[[T-A-B,`Trap! ${A} and ${B} BOTH include the ${x} in the middle, so you took it away twice. Find the only parts first.`],[x,"That's the middle (both), not neither."],[T-A,`That forgets the ${th.Bw} circle.`]],
+      both:[[A+B-T,`You forgot the ${n} outside the circles. In at least one circle = ${T} − ${n} = ${T-n}.`],[T-n,`${T-n} is how many are in at least one circle. Both = ${A} + ${B} − ${T-n}.`],[n,"That's neither, not both."]],
+      one:[[T-n,`That includes the ${x} in the middle, who have BOTH. Exactly one = the two only parts.`],[A+B,"That counts the middle twice, and it should be left out completely."],[ao,"That's only one of the two only parts."]],
+      notb:[[ao,`Don't forget the ${n} outside: they're not ${th.Bw} either!`],[T-bo,`Taking away ${th.Bw} only isn't enough: the middle is ${th.Bw} too.`],[n,`Neither is only part of it: ${th.Aw} only is also not ${th.Bw}.`]]
+    }[ask];
+    const seen=new Set([val]),use=[];
     for(const [v,m] of M) if(v>0&&!seen.has(v)&&use.length<3){seen.add(v);use.push([v,m])}
-    for(const d of shuffle([1,-1,2,-2])) if(use.length<3&&ans+d>0&&!seen.has(ans+d)){seen.add(ans+d);use.push([ans+d,"Check your adding and taking away. Put every number in the Venn and check the four parts add up to "+T+"."])}
-    const all=shuffle([[ans,null],...use]);
-    const opts=all.map(o=>String(o[0])), a=all.findIndex(o=>o[1]===null), why=all.map(o=>o[1]);
-    let explain;
-    if(kind==="both") explain=`In at least one circle: ${T} − ${n} = ${T-n}. ${A} + ${B} = ${A+B}, which is ${A+B-(T-n)} too many, because the middle got counted twice. So both = ${x}.`;
-    else if(kind==="nei") explain=`In the circles: ${A} + ${B} − ${x} = ${A+B-x} (the ${x} in the middle were counted twice). Neither = ${T} − ${A+B-x} = ${n}.`;
-    else explain=pairTxt+` Check: ${aonly} + ${x} + ${bonly} + ${n} = ${T} ✓. `+({aonly:`${th.Aw} only = ${ans}.`,bonly:`${th.Bw} only = ${ans}.`,btot:`${th.Bw} in total = ${bonly} + ${x} = ${ans}.`,one:`Exactly one = ${aonly} + ${bonly} = ${ans}.`,notb:`Not ${th.Bw.toLowerCase()} = ${th.Aw} only + neither = ${aonly} + ${n} = ${ans}.`})[kind];
-    const clues=kind==="both"||kind==="nei"
-      ?[`Draw a Venn: two overlapping circles (${th.Aw}, ${th.Bw}) inside a box for everyone.`,`Adding ${A} + ${B} counts the middle TWICE.`,kind==="both"?`In at least one circle: ${T} − ${n}. How many too many is ${A} + ${B}?`:`In the circles = ${A} + ${B} − ${x}. Take that from ${T}.`]
-      :[`Draw a Venn: two overlapping circles (${th.Aw}, ${th.Bw}) inside a box for everyone. MIDDLE first: ${x} go in the overlap.`,`“${x} of these” are already inside the ${A}. So ${th.Aw} only = ${A} − ${x}. The ${n} go outside both circles.`,kind==="btot"?`Fill the gap: ${th.Bw} only = ${T} − ${aonly} − ${x} − ${n}. “In total” means ${th.Bw} only + the middle.`:`Fill the gap so all four parts add up to ${T}. Then read the question: ONLY or TOTAL?`];
-    return {gen:true,kind:"venn",q:facts+`<p class="ask">${th.q[kind]}</p>`,opts,a,why,
-      board:{type:"venn",A:th.Aw,B:th.Bw,T},clues,explain};
+    for(const d of shuffle([1,-1,2,-2,3])) if(use.length<3&&val+d>0&&!seen.has(val+d)){seen.add(val+d);use.push([val+d,`Check your sums. Step 4: the four parts must add up to ${T}.`])}
+    const all=shuffle([[val,null],...use]);
+    const clue2=type===1?`The middle is given: ${x}. Rule 1: only = whole circle − middle.`:type===2?`Middle = ${x}, neither = ${n}. Rule 1 gives ${th.Aw} only, then Rule 2 gives ${th.Bw} only.`:`No middle given! In at least one circle = ${T} − ${n}. Both = ${A} + ${B} − that.`;
+    return {gen:true,kind:"venn"+type,q,opts:all.map(o=>String(o[0])),a:all.findIndex(o=>o[1]===null),why:all.map(o=>o[1]),
+      board:{type:"venn",A:th.Aw,B:th.Bw,T},
+      clues:["Step 1 and Step 2: draw the box and circles, then PLACE each number. Is it BOTH, ONLY, NEITHER, a WHOLE CIRCLE or EVERYONE?",clue2,`Step 4: check the four parts make ${T}, then RE-READ: it asks for ${lab}.`],
+      explain:solve.join(" "),solve,vd:{type,T,A,B,x,n,ask}};
   }
 }
 
@@ -1639,9 +1658,9 @@ const NUM_CASES=[{
   evidence:"The canteen till only takes 5p, 7p and 10p coins. The thief's locker number is the LARGEST amount the till can't take exactly."
 },{
   id:"venn", tab:"CASE 16", title:"The Venn Vault", gen:"genVenn",
-  blurb:"“Of these also”, “both” and “neither”: draw the circles and crack the counts.",
-  rule:"Draw a Venn. Middle first, outside next, then fill the gap.",
-  steps:["Whenever you see “of these also”, “both”, “or both” or “neither”: draw two overlapping circles inside a box.","MIDDLE first: “12 of these also had pudding” → 12 in the overlap.","The first group's “only” part: 23 − 12 = 11. (The 12 are already INSIDE the 23!)","NEITHER goes outside both circles, inside the box.","Fill the gap: the four parts must add up to the total. 36 − 11 − 12 − 7 = 6.","Read the question again: ONLY or IN TOTAL? Pudding in total = 6 + 12 = 18."],
+  blurb:"“Of these also”, “both” and “neither”: DRAW, PLACE, FIND, CHECK.",
+  rule:"DRAW · PLACE · FIND · CHECK, then RE-READ.",
+  steps:VENN_STEPS.concat(["Type 1: the middle is given → find the only parts and neither.","Type 2: the middle and neither are given → find a whole circle (only + middle).","Type 3: no middle given → both = A + B − (everyone − neither)."]),
   fromTest:"From her maths paper, Q5: the canteen question (chicken, pudding, neither). The answer was 18.",
   evidence:"Canteen list: 36 children, 23 had chicken, 12 of these also had pudding and 7 had neither. The thief ordered exactly as many puddings as were eaten IN TOTAL."
 }];
@@ -1670,7 +1689,7 @@ function vennHTML(b){
   const v=state.boards[0], lab=[b.A+" only","both",b.B+" only","neither"];
   const inp=(i,x,y)=>`<input class="vin" style="left:${x}%;top:${y}%" inputmode="numeric" maxlength="3" data-vn="${i}" value="${esc(v[i])}" aria-label="${esc(lab[i])}" placeholder="?">`;
   return `<div class="board"><div class="row" style="justify-content:space-between"><span class="label">Draw the Venn</span><button class="btn ghost mini" data-clr="0">Clear</button></div>
-    <p class="hint">Type a number in each part. <b>Middle first</b>, then the outside (neither), then fill the gap. The four parts must add up to ${b.T}.</p>
+    <p class="hint"><b>PLACE</b> each number you know, <b>FIND</b> the missing parts (Rule 1: whole = only + middle; Rule 2: all four parts = everyone), then <b>CHECK</b> they add up to ${b.T}.</p>
     <div class="vbox">${vennPic(b.A,b.B,["","","",""],b.T).replace(/>\?</g,"><")}${inp(0,29.3,53)}${inp(1,50,53)}${inp(2,70.7,53)}${inp(3,90,86)}</div>
     <p class="dout" id="vsum">${vennSums(b)}</p></div>`;
 }
@@ -1793,7 +1812,7 @@ function genCut(){
       clues:["Painted = the outside BEFORE cutting. A cut creates new faces with no paint.",one?"One half has half the painted outside, plus ONE new face from the cut.":`Each cut makes 2 new faces. There are ${m-1} cut${m>2?"s":""}.`,"Write unpainted : painted, then divide both by the same number until you can't any more."],explain:solve.join(" "),solve};
   }
 }
-function genBlocks(level){level=level||1;return level<3?genBlockShape(level):(rnd(2)?genRods():genCut())}
+function genBlocks(level){level=level||1;if(level===1)return genBlockShape(1);if(level===2)return rnd(2)?genBlockShape(2):genFlat(2);const r=rnd(4);return r===0?genRods():r===1?genCut():genFlat(3)}
 
 /* ---- ball pyramids ---- */
 function pyrLayers(base){const L=[base];while(L[L.length-1].length>1){const b=L[L.length-1],u=[];for(let i=0;i<b.length-1;i++){u.push([]);for(let j=0;j<=i;j++)u[i].push(b[i][j]+b[i+1][j]+b[i+1][j+1])}L.push(u)}return L}
@@ -1812,7 +1831,7 @@ function opts4(ans,M,fill){const seen=new Set([String(ans)]),use=[];for(const [v
 const PYR_INTRO="Balls are stacked into a triangular pyramid: 1 ball on top, 3 in the next layer, then 6, 10, 15… Each ball sits on 3 balls in the layer below, and its number is the <b>sum of the 3 balls it touches below</b>.";
 function genPyramid(level){level=level||1;
   for(let t=0;t<200;t++){
-    const k=level===1?["top","count","count"][rnd(3)]:level===2?["twos","twos","sum","tri"][rnd(4)]:["back","odd","redo","all"][rnd(4)];
+    const k=level===1?["top","count","layers","layers"][rnd(4)]:level===2?["twos","sum","tri","two","two"][rnd(5)]:["back","odd","redo","all","backballs","backballs"][rnd(6)];
     let q,ans,M,clues,solve,board=null,fill="Work it out again on paper, step by step.";
     if(k==="top"){const m=3+rnd(2),base=triBase(m,()=>1),L=pyrLayers(base);ans=L[L.length-1][0][0];if(ans!==3**(m-1))continue;
       q=`<p>${PYR_INTRO}</p><p>This pyramid has <b>${m} layers</b>, and every ball in the bottom layer has the number 1.</p>${pyrPic(base,false)}<p class="ask">What number is on the top ball?</p>`;
@@ -1867,6 +1886,27 @@ function genPyramid(level){level=level||1;
       M=[[L[m-1][0][0],"That's only the top ball. “Altogether” means every ball."],[triN(m),"That's the bottom layer only."],[tetN(m),"That's how many BALLS there are, not the total of their numbers."]];
       clues=["Work out the number on each layer's balls first.","Layer total = number of balls × the number on each ball.",`Layers: ${L.map(ly=>`${ly.flat().length} × ${ly[0][0]}`).join(", ")}.`];
       solve=L.map((ly,i)=>`${i===0?"Bottom":i===m-1?"Top":"Layer "+(i+1)}: ${ly.flat().length} ball${ly.flat().length>1?"s":""} × ${ly[0][0]} = ${ly.flat().length*ly[0][0]}.`).concat([`Altogether: ${L.map(ly=>ly.flat().length*ly[0][0]).join(" + ")} = ${ans}.`])}
+    if(k==="layers"||k==="two"){const m=[3,4,6,7,8][rnd(5)],bot=triN(m),tot=tetN(m);let c=0,L=0;while(c<bot){L++;c+=L}if(c!==bot||L!==m)continue;
+      const lay=[...Array(m)].map((_,i)=>triN(i+1)), sumTxt=[...Array(m)].map((_,i)=>i+1).join(" + ");
+      if(k==="layers"){ans=m;
+        q=`<p>Balls are stacked into a triangular pyramid. Each layer is a triangle: 1 ball on top, then 3, then 6, 10, 15… (the triangular numbers).</p><p>The <b>bottom layer</b> has <b>${bot}</b> balls.</p><p class="ask">How many layers does the pyramid have?</p>`;
+        M=[[bot,`${bot} is the number of balls in the bottom layer, not the number of layers.`],[m+1,`Count again: ${sumTxt} = ${bot}. That's ${m} numbers.`],[m-1,`Count again: ${sumTxt} = ${bot}. That's ${m} numbers.`],[Math.round(bot/2),"Break the bottom layer into rows: 1 + 2 + 3 + … until you reach "+bot+"."]];
+        clues=["The bottom layer is a triangle of rows: 1 + 2 + 3 + 4 + …",`Keep adding 1, 2, 3, … until you reach ${bot}.`,`${sumTxt} = ${bot}. How many numbers did you add?`];
+        solve=[`The bottom layer is a triangle made of rows: ${sumTxt} = ${bot}.`,`That's ${m} rows, so the bottom layer is the ${m}th triangular number.`,`So the pyramid has ${m} layers: ${lay.join(", ")}.`]}
+      else{const opt=(a,b)=>`(a) ${a} layers, (b) ${b} balls`;const right=opt(m,tot);
+        q=`<p>Balls are stacked into a triangular pyramid: 1 ball on top, then 3, 6, 10, 15… The <b>bottom layer</b> has <b>${bot}</b> balls.</p><p class="ask">(a) How many layers are there? (b) How many balls are there <u>altogether</u>?</p>`;
+        const T=[[opt(m,bot),`Read it twice! ${bot} is just the bottom layer. “Altogether” means add up every layer.`],[opt(m,m),`(b) asks for BALLS altogether, not the number of layers.`],[opt(m+1,tetN(m+1)),`Count the layers again: ${sumTxt} = ${bot}, so ${m} layers.`],[opt(m,tetN(m-1)),`You left out a layer. Add all ${m}: ${lay.join(" + ")}.`]];
+        const seen=new Set([right]),use=[];for(const [v,mm] of T)if(!seen.has(v)&&use.length<3){seen.add(v);use.push([v,mm])}
+        const all=shuffle([[right,null],...use]);
+        clues=[`(a) The bottom layer is 1 + 2 + 3 + … = ${bot}. Count the numbers.`,`The layers are triangular numbers: ${lay.slice(0,3).join(", ")}, …`,`(b) Altogether = ${lay.join(" + ")}.`];
+        solve=[`(a) Bottom layer: ${sumTxt} = ${bot}, so there are ${m} layers.`,`The layers are: ${lay.join(", ")}.`,`(b) Altogether: ${lay.join(" + ")} = ${tot}.`,`Read it twice: “altogether” = every layer. ✓`];
+        return {gen:true,kind:"pyr-two",q,opts:all.map(o=>o[0]),a:all.findIndex(o=>o[1]===null),why:all.map(o=>o[1]),board:null,clues,explain:solve.join(" "),solve}}}
+    if(k==="backballs"){const m=[3,4,5,7,8][rnd(5)],tot=tetN(m),bot=triN(m);ans=bot;let c=0,L=0;while(c<tot){L++;c+=triN(L)}if(c!==tot||L!==m)continue;
+      const lay=[...Array(m)].map((_,i)=>triN(i+1));
+      q=`<p>A triangular pyramid of balls (1 on top, then 3, 6, 10, …) has <b>${tot}</b> balls <u>altogether</u>.</p><p class="ask">How many balls are in the bottom layer?</p>`;
+      M=[[m,`${m} is the number of LAYERS. The question asks for balls in the bottom layer.`],[Math.round(tot/m),"The layers aren't all the same size. Add the triangular numbers until you reach "+tot+"."],[triN(m-1),`That's the layer above the bottom. Keep adding until you reach ${tot}.`],[triN(m+1),"Too many: that would make the total bigger than "+tot+"."]];
+      clues=["Work backwards: add up the layers 1, 3, 6, 10, … until the total is "+tot+".",`Running totals: 1, 4, 10, 20, 35, …`,`The last layer you add is the bottom layer.`];
+      solve=[`Add the layers until you reach ${tot}: ${lay.join(" + ")} = ${tot}.`,`That's ${m} layers.`,`The last one is the bottom layer: ${bot} balls.`]}
     if(ans===undefined||!(ans>0))continue;
     const o=opts4(ans,M,fill);
     return {gen:true,kind:"pyr-"+k,q,...o,board,clues,explain:solve.join(" "),solve};
@@ -1904,13 +1944,252 @@ function pyrBoardHTML(b){
     <div class="pyrs">${L.map((ly,k)=>`<div class="pyl"><span class="label">${k===0?"Bottom layer":k===L.length-1?"Top":"Layer "+(k+1)}</span>${pyrSVG(k===0?ly:ly.map(r=>r.map(()=>null)),{tap:k>0,L:k,sel:selL===k?selP:null,hl:selL===k+1?hl:null})}</div>`).join("")}</div>
     ${sel?`<p class="hint">This ball = the sum of the 3 lit-up balls below it.</p>`:""}</div>`}
 
+/* ----- The Number Tower (each block = sum of the two below) ----- */
+function towerBuild(bottom){const R=[bottom.slice()];while(R[R.length-1].length>1){const b=R[R.length-1];R.push(b.slice(0,-1).map((v,i)=>v+b[i+1]))}return R}
+function towerSolve(n,given){ // given: {"r,i":value}; only uses the blocks it is given
+  const v=Object.assign({},given),steps=[];let ch=true;
+  while(ch){ch=false;
+    for(let r=1;r<n;r++)for(let i=0;i<n-r;i++){const P=r+","+i,L=(r-1)+","+i,Q=(r-1)+","+(i+1),p=v[P],l=v[L],q=v[Q];
+      if(p===undefined&&l!==undefined&&q!==undefined){v[P]=l+q;steps.push({k:P,up:true,txt:`${l} + ${q} = ${l+q}`});ch=true}
+      else if(p!==undefined&&l!==undefined&&q===undefined){v[Q]=p-l;steps.push({k:Q,up:false,txt:`${p} − ${l} = ${p-l}`});ch=true}
+      else if(p!==undefined&&q!==undefined&&l===undefined){v[L]=p-q;steps.push({k:L,up:false,txt:`${p} − ${q} = ${p-q}`});ch=true}}}
+  return {v,steps,full:Object.keys(v).length===n*(n+1)/2}}
+const binom=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r};
+function towerHTML(R,known,target){const n=R[0].length;let h=`<div class="tower" role="img" aria-label="Number tower">`;
+  for(let r=n-1;r>=0;r--){h+=`<div class="trow">`;for(let i=0;i<n-r;i++){const k=r+","+i,kn=known.has(k);h+=`<span class="brick ${k===target?"tgt":""}">${kn?R[r][i]:k===target?"★":"?"}</span>`}h+=`</div>`}
+  return h+`</div>`}
+const rowName=(r,n)=>r===n-1?"Top":r===0?"Bottom row":`Row ${r+1} (from the bottom)`;
+function genTower(level){level=level||1;
+  for(let t=0;t<500;t++){
+    const n=level===1?3:level===2?4:(rnd(2)?4:5), mx=n===5?9:n===4?14:15;
+    const bottom=[...Array(n)].map(()=>1+rnd(mx)), R=towerBuild(bottom), all=[];
+    for(let r=0;r<n;r++)for(let i=0;i<n-r;i++)all.push(r+","+i);
+    const val=k=>{const [r,i]=k.split(",").map(Number);return R[r][i]};
+    let known,target,ans,solve,clues,M;
+    if(level<3){
+      if(level===1&&rnd(2)){known=new Set(all.filter(k=>k[0]==="0"));target=(n-1)+",0"}
+      else{known=new Set(shuffle(all).slice(0,n));const un=all.filter(k=>!known.has(k));target=un[rnd(un.length)]}
+      if(known.has(target))continue;
+      const g={};known.forEach(k=>g[k]=val(k));const S=towerSolve(n,g);
+      if(!S.full)continue; if(Object.keys(S.v).some(k=>S.v[k]!==val(k)||S.v[k]<=0))continue;
+      const downs=S.steps.filter(s=>!s.up).length;
+      if(level===2&&(downs<2||S.steps.find(s=>s.k===target).up))continue;
+      if(level===1&&known.has("0,0")&&known.has("0,1")&&known.has("0,2")&&rnd(3)===0)continue;
+      ans=val(target);
+      const upto=S.steps.slice(0,S.steps.findIndex(s=>s.k===target)+1);
+      solve=upto.map(s=>{const [r]=s.k.split(",").map(Number);return `${rowName(r,n)}: ${s.txt} (${s.up?"going up: add the two below":"going down: block above − its neighbour"}).`});
+      solve.push(`So the ★ block is ${ans}.`);
+      const last=upto[upto.length-1], nums=last.txt.match(/\d+/g).map(Number);
+      M=[[last.up?Math.abs(nums[0]-nums[1]):nums[0]+nums[1],last.up?"Going UP: add the two blocks below.":"Going DOWN: subtract. Missing block = block above − its neighbour."],
+        ...all.filter(k=>!known.has(k)&&k!==target).map(k=>[val(k),"That's a different ? block. Find the one marked ★."]).slice(0,2)];
+      clues=["Going up: add the two blocks below. Going down: missing block = block above − its neighbour.","Look for a block where you know the block ABOVE and one NEIGHBOUR. Fill it in, then repeat.",`Start here: ${rowName(+upto[0].k.split(",")[0],n)}: ${upto[0].txt}.`];
+    } else {
+      const j=1+rnd(n-2); known=new Set(all.filter(k=>k[0]==="0"&&k!=="0,"+j));known.add((n-1)+",0");target="0,"+j;
+      const g={};known.forEach(k=>g[k]=val(k));if(towerSolve(n,g).full)continue;
+      const top=R[n-1][0],W=bottom.map((_,i)=>binom(n-1,i));
+      let hits=0;for(let b=0;b<=400;b++){const bb=bottom.slice();bb[j]=b;if(towerBuild(bb)[n-1][0]===top)hits++}if(hits!==1)continue;
+      ans=bottom[j];const rest=bottom.reduce((s,v,i)=>i===j?s:s+W[i]*v,0),w=W[j];
+      const form=bottom.map((v,i)=>`${W[i]>1?W[i]+" × ":""}${i===j?"?":v}`).join(" + ");
+      solve=[`You can't go down one block at a time here: each block above the bottom has unknowns under it.`,`Trick: middle blocks count more. With ${n} bottom blocks, top = ${["a","b","c","d","e"].slice(0,n).map((c,i)=>(W[i]>1?W[i]:"")+c).join(" + ")}.`,`So ${top} = ${form}.`,`The known parts make ${rest}, so ${w} × ? = ${top} − ${rest} = ${top-rest}.`,`? = ${top-rest} ÷ ${w} = ${ans}. Check by building the tower up: the top comes out as ${top} ✓.`];
+      const naive=top-bottom.reduce((s,v,i)=>i===j?s:s+v,0);
+      M=[[top-rest,`That's ${w} × ?. Divide by ${w} to find ? itself.`],[naive,"Middle blocks count MORE than once. Use the trick: top = "+["a","b","c","d","e"].slice(0,n).map((c,i)=>(W[i]>1?W[i]:"")+c).join(" + ")+"."],[Math.round((top-rest)/2),w===2?"":"Check the number in front of ?: it's "+w+"."]];
+      clues=["Every block above the bottom has an unknown under it, so you can't fill in one block at a time.",`Middle blocks count more! With ${n} bottom blocks: top = ${["a","b","c","d","e"].slice(0,n).map((c,i)=>(W[i]>1?W[i]:"")+c).join(" + ")}.`,`${top} = ${form}. Work out the known part first.`];
+    }
+    const o=opts4(ans,M.filter(m=>m[1]),"Build the tower again on paper and check each block.");
+    return {gen:true,kind:"tower"+level,q:`<p>In this number tower, each block is the <b>sum of the two blocks directly below it</b>.</p>${towerHTML(R,known,target)}<p class="ask">What number goes in the block marked ★?</p>`,
+      ...o,board:{type:"tower",n,R,known:[...known],target},clues,explain:solve.join(" "),solve};
+  }
+}
+function towerBoardHTML(b){
+  if(!state.boards){state.boards=[{}];state.marks=[null]}
+  const v=state.boards[0],kn=new Set(b.known),n=b.n;let h=`<div class="tower">`;
+  for(let r=n-1;r>=0;r--){h+=`<div class="trow">`;for(let i=0;i<n-r;i++){const k=r+","+i;
+    h+=kn.has(k)?`<span class="brick" data-tk2="${k}">${b.R[r][i]}</span>`:`<input class="brick ${k===b.target?"tgt":""}" data-tk2="${k}" inputmode="numeric" maxlength="4" value="${esc(v[k]||"")}" placeholder="${k===b.target?"★":"?"}" aria-label="Block ${k===b.target?"marked star":"unknown"}">`}h+=`</div>`}
+  return `<div class="board"><div class="row" style="justify-content:space-between"><span class="label">Your working tower</span><button class="btn ghost mini" data-clr="0">Clear</button></div>
+    <p class="hint">Tap a ? brick to type a number. The two bricks below it light up. Going up: add. Going down: above − neighbour.</p>${h}</div><p class="dout" id="twsum"></p></div>`}
+
+/* ----- The Station Clock (time) ----- */
+const p2=n=>String(n).padStart(2,"0");
+const t24=m=>{m=((m%1440)+1440)%1440;return p2(Math.floor(m/60))+":"+p2(m%60)};
+const t12=m=>{m=((m%1440)+1440)%1440;const h=Math.floor(m/60);return ((h+11)%12+1)+":"+p2(m%60)+(h<12?" am":" pm")};
+const hm=d=>d<60?`${d} min`:`${Math.floor(d/60)} h ${p2(d%60)} min`;
+function clockWalk(start,add){let h=Math.floor(start/60),m=start%60;for(let i=0;i<add;i++){m++;if(m===60){m=0;h=(h+1)%24}}return h*60+m} // counts minute by minute
+function clockGap(a,b){let n=0,c=a;while(c!==b){c=(c+1)%1440;n++}return n}
+function genStation(level){level=level||1;
+  for(let t=0;t<300;t++){
+    const kinds=level===1?["cross","cross","conv"]:level===2?["addhm","delays","back","decimal"]:["overnight","timetable","cook","formula"];
+    const k=kinds[rnd(kinds.length)], use12=rnd(2)===0, T=use12?t12:t24;
+    let q,ans,M=[],clues,solve,board=null;
+    if(k==="cross"){const h=6+rnd(16),mm=35+rnd(24),s=h*60+mm,toO=60-mm,a=toO+1+rnd(59-toO);if(a<10||a>59)continue;const e=s+a;if(clockWalk(s,a)!==e%1440)continue;
+      if(h===11&&mm===45&&a===59)continue;
+      q=`<p>A train leaves at <b>${T(s)}</b>. The journey takes <b>${a} minutes</b>.</p><p class="ask">What time does it arrive?</p>`;ans=T(e);
+      M=[[T(h*60+(mm+a-60)),"Trap! You crossed an o'clock, so the HOUR must go up."],[T(e+10),"Count the minutes again: jump to the o'clock first."],[T((h+1)*60+a),`You added all ${a} minutes AFTER the o'clock. Use the ${toO} minutes you jumped first.`]];
+      solve=[`Draw a timeline. Jump to the o'clock first: ${T(s)} → ${T((h+1)*60)} is ${toO} min.`,`Minutes left: ${a} − ${toO} = ${a-toO}.`,`${T((h+1)*60)} + ${a-toO} min = ${ans}.`,...(a>=50?[`Or use the trick: ${a} min = 1 hour − ${60-a} min, so ${T(s+60)} − ${60-a} min = ${ans}.`]:[]),`Check: did I cross an o'clock? Yes, so the hour went up ✓.`];
+      clues=["Draw a timeline. Jump to the o'clock first.",`${T(s)} → ${T((h+1)*60)} is ${toO} minutes. How many minutes are left?`,"Did you cross an o'clock? Then the hour must go up."];board={type:"tl",s,span:2}}
+    if(k==="conv"){const to24=rnd(2)===0,h=rnd(3)?13+rnd(10):1+rnd(10),m=rnd(60),s=h*60+m;
+      if(to24){q=`<p class="ask">What is <b>${t12(s)}</b> in the 24-hour clock?</p>`;ans=t24(s);M=[[t24(s-720),`${t12(s)} is ${s>=720?"after midday, so add 12 to the hour":"in the morning"}.`],[t24(s-120),"Add 12 to the hour for pm times, not 10."],[t24(h%12*60+((m+30)%60)),"Keep the minutes the same."]];
+        solve=[s>=720?`pm means after midday, so add 12 to the hour: ${(h+11)%12+1} + 12 = ${h}.`:`am means morning, so the hour stays the same (with a 0 in front).`,`Minutes stay the same: ${p2(m)}.`,`${t12(s)} = ${ans}.`]}
+      else{q=`<p class="ask">What is <b>${t24(s)}</b> in the 12-hour clock?</p>`;ans=t12(s);M=[[t12(s+720),"Check am or pm: before 12:00 is am, after is pm."],[t12(s-120),"Take away 12 from the hour, not 10."],[t12(s+10),"Keep the minutes the same."]];
+        solve=[s>=720?`The hour ${h} is after 12, so take away 12: ${h} − 12 = ${h-12} (pm).`:`The hour ${h} is before 12, so it's am.`,`Minutes stay the same: ${p2(m)}.`,`${t24(s)} = ${ans}.`]}
+      clues=["pm times: add 12 to the hour for the 24-hour clock. Take away 12 to go back.","The minutes never change.","13:00 is 1 pm, 18:00 is 6 pm, 23:00 is 11 pm."]}
+    if(k==="addhm"){const h=7+rnd(12),mm=20+rnd(40),s=h*60+mm,H=1+rnd(3),Mi=15+rnd(41);if(mm+Mi<60||mm+Mi>=120)continue;if(h===10&&mm===50)continue;const d=H*60+Mi,e=s+d;if(clockWalk(s,d)!==e%1440)continue;
+      q=`<p>A coach leaves at <b>${T(s)}</b>. The journey takes <b>${H} h ${Mi} min</b>.</p><p class="ask">What time does it arrive?</p>`;ans=T(e);
+      M=[[T(e-60),"Trap! The minutes went past an o'clock, so add one more hour."],[T(s+H*60),`That only adds the ${H} hours. Now add the ${Mi} minutes.`],[T(e+60),"Hours first, then the minutes. Count again."]];
+      const x=s+H*60,toO=60-mm;
+      solve=[`Hours first: ${T(s)} + ${H} h = ${T(x)}.`,`Then jump to the o'clock: ${T(x)} → ${T(x+toO)} is ${toO} min.`,`Minutes left: ${Mi} − ${toO} = ${Mi-toO}, so ${T(x+toO)} + ${Mi-toO} min = ${ans}.`,`Check: I crossed an o'clock, so the hour went up ✓.`];
+      clues=["Add the hours first.",`${T(s)} + ${H} h = ${T(x)}. Now jump to the next o'clock.`,`${T(x)} → ${T(x+toO)} is ${toO} min. Add the rest.`];board={type:"tl",s,span:H+2}}
+    if(k==="delays"){const H=1+rnd(3),Mi=30+rnd(26),kk=2+rnd(3),dd=[5,10,15][rnd(3)];if(Mi+kk*dd<60)continue;if(H===2&&Mi===50&&kk===3&&dd===5)continue;const tot=H*60+Mi+kk*dd;
+      q=`<p>A train journey should take <b>${H} h ${Mi} min</b>. On the way there are <b>${["","","two","three","four"][kk]} delays of ${dd} minutes</b> each.</p><p class="ask">How long does the journey take altogether?</p>`;ans=hm(tot);
+      M=[[`${H} h ${Mi+kk*dd} min`,`There's no such time as ${Mi+kk*dd} minutes! 60 min = 1 hour, so carry it over.`],[hm(H*60+Mi+dd),`There are ${kk} delays, not one: ${kk} × ${dd} = ${kk*dd} min.`],[hm(tot+60),"Count again: carry only ONE hour from the minutes."]];
+      solve=[`Delays: ${kk} × ${dd} = ${kk*dd} min.`,`${Mi} + ${kk*dd} = ${Mi+kk*dd} min, which is 1 h ${p2(Mi+kk*dd-60)} min.`,`Total: ${H} h + 1 h ${p2(Mi+kk*dd-60)} min = ${ans}.`];
+      clues=[`Delays: ${kk} × ${dd} minutes.`,"Add the minutes. If you get 60 or more, swap 60 min for 1 hour.",`${Mi} + ${kk*dd} = ${Mi+kk*dd} min = 1 h ${p2(Mi+kk*dd-60)} min.`]}
+    if(k==="back"){const sv=(17+rnd(4))*60+[0,15,30,45][rnd(4)],dH=rnd(2),dM=10+rnd(50),d=dH*60+dM;if(sv%60>=dM||sv%60===0)continue;if(sv===19*60&&d===85)continue;const st=sv-d;if(clockWalk(st,d)!==sv)continue;
+      q=`<p>Dinner must be ready at <b>${t12(sv)}</b>. The pie takes <b>${dH?dH+" h "+dM+" min":dM+" minutes"}</b> to cook.</p><p class="ask">What time must the pie go in the oven?</p>`;ans=t12(st);
+      M=[[t12(sv+d),"That's going forwards! Work BACKWARDS from the time it must be ready."],[t12(st+60),"You need to go back past an o'clock, so the hour goes down one more."],[t12(st-60),"You went back an hour too far. Count back to the o'clock first, then the rest."]];
+      const back1=sv%60;solve=[`Work backwards on a timeline from ${t12(sv)}.`,...(dH?[`Hours first: ${t12(sv)} − ${dH} h = ${t12(sv-60*dH)}.`]:[]),`Jump back to the o'clock: ${t12(sv-60*dH)} → ${t12(sv-60*dH-back1)} is ${back1} min.`,`Minutes left: ${dM} − ${back1} = ${dM-back1}. Go back ${dM-back1} more min: ${ans}.`];
+      clues=["Work BACKWARDS from the ready time.","Jump back to the o'clock first.",`From ${t12(sv-60*dH)}, go back ${back1} min to the o'clock, then ${dM-back1} more.`]}
+    if(k==="decimal"){const x=[1.25,1.75,2.25,2.5,2.75,3.25,3.5,3.75][rnd(8)],d=x*60,H=Math.floor(x),fr=Math.round((x-H)*100);
+      if(rnd(2)){q=`<p class="ask">How long is <b>${x} hours</b> in hours and minutes?</p>`;ans=hm(d);
+        M=[[`${H} h ${fr} min`,`Trap! .${fr} of an hour isn't ${fr} minutes. 0.25 h = 15 min, 0.5 h = 30 min, 0.75 h = 45 min.`],[fr===50?`${H} h 05 min`:hm(d+30),fr===50?"0.5 h is half an hour: 30 minutes.":"Count again: 0.25 h = 15 min, 0.75 h = 45 min."],[hm(d+15),"Count again: 1 hour = 60 minutes."]];
+        solve=[`${x} h = ${H} h + ${(x-H)} h.`,`${x-H} of an hour = ${x-H} × 60 = ${d-H*60} min.`,`So ${x} h = ${ans}.`]}
+      else{const s=(8+rnd(11))*60+5*rnd(12);q=`<p>A film starts at <b>${T(s)}</b> and lasts <b>${x} hours</b>.</p><p class="ask">What time does it finish?</p>`;ans=T(s+d);
+        M=[[T(s+H*60+fr),`Trap! ${x} h is not ${H} h ${fr} min. ${x-H} h = ${d-H*60} min.`],[T(s+H*60),"Don't forget the part of an hour after the point."],[T(s+d+60),"Count the hours again."]];
+        solve=[`${x} h = ${H} h ${d-H*60} min (${x-H} × 60 = ${d-H*60}).`,`${T(s)} + ${H} h = ${T(s+H*60)}.`,`+ ${d-H*60} min = ${ans} (jump to the o'clock if you pass one).`]}
+      clues=["0.25 h = 15 min, 0.5 h = 30 min, 0.75 h = 45 min.",`The part after the point × 60 = minutes.`,`${x} h = ${hm(d)}.`]}
+    if(k==="overnight"){const s=20*60+rnd(4*60),e=3*60+rnd(5*60);if(s===21*60+47&&e===5*60+32)continue;const d=1440-s+e;if(clockGap(s,e)!==d)continue;
+      q=`<p>A night train leaves at <b>${t24(s)}</b> and arrives at <b>${t24(e)}</b> the next morning.</p><p class="ask">How long is the journey?</p>`;ans=hm(d);
+      M=[[hm(Math.abs(s-e)),"Don't just take one time from the other! Jump to midnight first."],[hm(d+60),"Count again: jump to midnight, then add the morning part."],[hm(d-60),"Count again: jump to midnight, then add the morning part."]];
+      solve=[`Jump to midnight first: ${t24(s)} → 00:00 is ${hm(1440-s)}.`,`Then 00:00 → ${t24(e)} is ${hm(e)}.`,`Total: ${hm(1440-s)} + ${hm(e)} = ${ans}.`];
+      clues=["Jump to midnight (00:00) first.",`${t24(s)} → 00:00 = ${hm(1440-s)}.`,`Then add 00:00 → ${t24(e)}.`];board={type:"tl",s,span:Math.ceil(d/60)+1}}
+    if(k==="timetable"){const deps=[...Array(4)].map(()=>(7+rnd(3))*60+5*rnd(12)),durs=[...Array(4)].map(()=>45+5*rnd(15)),arrs=deps.map((d,i)=>d+durs[i]);
+      const qi=durs.indexOf(Math.min(...durs)),fi=arrs.indexOf(Math.min(...arrs));if(durs.filter(x=>x===durs[qi]).length>1||arrs.filter(x=>x===arrs[fi]).length>1||qi===fi)continue;
+      const askQ=rnd(2)===0,names=["Train A","Train B","Train C","Train D"];
+      q=`<p>Here are four trains to Strangaria Central:</p><div class="scroll"><table class="ev"><tr><th>Train</th><th>Leaves</th><th>Arrives</th></tr>${names.map((n,i)=>`<tr><td>${n.slice(-1)}</td><td>${t24(deps[i])}</td><td>${t24(arrs[i])}</td></tr>`).join("")}</table></div><p class="ask">Which train ${askQ?"is the <u>quickest</u> (shortest journey)":"<u>arrives first</u>"}?</p>`;
+      const ai=askQ?qi:fi;ans=names[ai];
+      const opts=names.slice(),why=names.map((n,i)=>i===ai?null:askQ?(i===fi?"That train ARRIVES first, but quickest means the shortest journey time.":`Work out each journey: ${t24(arrs[i])} − ${t24(deps[i])} = ${hm(durs[i])}.`):(i===qi?"That's the QUICKEST journey, but it leaves later, so it doesn't arrive first.":`It arrives at ${t24(arrs[i])}. Look for the earliest arrival.`));
+      solve=[...names.map((n,i)=>`${n}: ${t24(deps[i])} → ${t24(arrs[i])} = ${hm(durs[i])}.`),askQ?`Quickest = shortest journey: ${ans} (${hm(durs[ai])}).`:`Arrives first = earliest arrival time: ${ans} (${t24(arrs[ai])}).`,`Re-read: “quickest” ≠ “arrives first”.`];
+      return {gen:true,kind:"st-timetable",q,opts,a:ai,why,clues:[askQ?"Quickest = the SHORTEST journey. Work out arrive − leave for each train.":"Arrives first = the EARLIEST arrival time. Just compare the Arrives column.",`For each train, jump to the o'clock to find the journey time.`,askQ?`Journey times: ${durs.map(hm).join(", ")}.`:`Arrival times: ${arrs.map(t24).join(", ")}.`],explain:solve.join(" "),solve}}
+    if(k==="cook"){const sv=(18+rnd(3))*60+[0,30][rnd(2)],rd=60+5*rnd(13),pre=[10,15,20][rnd(3)],veg=10+rnd(16);
+      const askOven=rnd(2)===0,st=sv-rd,ov=st-pre,vg=sv-veg;
+      q=`<p>Sunday lunch must be served at <b>${t12(sv)}</b>.</p><ul><li>The roast takes <b>${hm(rd).replace(" 00 min","")}</b>.</li><li>The oven must heat up for <b>${pre} minutes</b> before the roast goes in.</li><li>The greens take <b>${veg} minutes</b>.</li></ul><p class="ask">${askOven?"What time must the oven be switched on?":"What time must the greens go on?"}</p>`;
+      ans=t12(askOven?ov:vg);
+      M=askOven?[[t12(st),`That's when the roast goes in. The oven must go on ${pre} minutes BEFORE that.`],[t12(st+pre),"Heating up comes BEFORE the roast, so go further back."],[t12(sv-pre),"Start from when the roast goes in, not when lunch is served."]]
+        :[[t12(sv+veg),"That's forwards! Work backwards from serving time."],[t12(st),"That's when the roast goes in, not the greens."],[t12(vg-60),"Only "+veg+" minutes back, not over an hour."]];
+      solve=askOven?[`Work backwards from ${t12(sv)}.`,`Roast goes in: ${t12(sv)} − ${hm(rd)} = ${t12(st)}.`,`Oven on: ${t12(st)} − ${pre} min = ${ans}.`]:[`Work backwards from ${t12(sv)}.`,`Greens: ${t12(sv)} − ${veg} min = ${ans}.`,`Re-read: the question only asks about the greens.`];
+      clues=["Work BACKWARDS from the serving time.",askOven?"First find when the roast goes in, then go back again for the heating.":"Which dish does the question ask about? Only use its time.",askOven?`Roast in at ${t12(st)}.`:`${t12(sv)} − ${veg} min.`]}
+    if(k==="formula"){const per=[20,25,30,35,45][rnd(5)],plus=[15,20,30][rnd(3)],w=[1.5,2,3,3.5,4][rnd(5)];if(per*w%1)continue;const tot=per*w+plus;if(tot<70)continue;
+      const fin=rnd(2)===0,s=(10+rnd(5))*60+[0,15,30,45][rnd(4)];
+      q=`<p>A recipe says: cook for <b>${per} minutes per kg, plus ${plus} minutes</b>.</p><p>The turkey weighs <b>${w} kg</b>.</p><p class="ask">${fin?`If it goes in at ${T(s)}, what time will it be ready?`:"How long does it take to cook?"}</p>`;
+      ans=fin?T(s+tot):hm(tot);
+      const f=d=>fin?T(s+d):hm(d);
+      M=[[f(per*w),`Don't forget the extra ${plus} minutes!`],[f((per+plus)*w),`The ${plus} minutes are added ONCE, not for every kg.`],...(tot>=100&&tot%100<60?[[fin?T(s+Math.floor(tot/100)*60+tot%100):`${Math.floor(tot/100)} h ${p2(tot%100)} min`,`Trap! ${tot} min isn't ${Math.floor(tot/100)} h ${tot%100} min. 1 hour = 60 min, not 100.`]]:[]),[f(tot+15),"Check your multiplying."]];
+      solve=[`${per} × ${w} = ${per*w} min.`,`+ ${plus} min = ${tot} min.`,`${tot} min = ${hm(tot)} (60 min in an hour).`,...(fin?[`${T(s)} + ${hm(tot)} = ${ans}.`]:[])];
+      clues=[`Minutes per kg × kg first: ${per} × ${w}.`,`Then add ${plus} once.`,`Change minutes into hours: take away 60 at a time.`]}
+    if(!ans||!q)continue;
+    const seen=new Set([ans]),use=[];for(const [v,m] of M)if(v&&m&&!/\./.test(v)&&!seen.has(v)&&use.length<3){seen.add(v);use.push([v,m])}
+    if(use.length<3)continue;
+    const all=shuffle([[ans,null],...use]);
+    return {gen:true,kind:"st-"+k,q,opts:all.map(o=>o[0]),a:all.findIndex(o=>o[1]===null),why:all.map(o=>o[1]),board,clues,explain:solve.join(" "),solve};
+  }
+}
+function tlHTML(b){
+  if(!state.boards){state.boards=[{marks:[],extra:""}];state.marks=[null]}
+  const st=state.boards[0],h0=Math.floor(b.s/60),span=Math.min(b.span,10),W=320,L=14,x=m=>L+(m-h0*60)/(span*60)*(W-2*L);
+  const pts=[b.s,...st.marks.slice().sort((a,c)=>a-c)],ex=parseInt(st.extra,10);if(ex>0)pts.push(pts[pts.length-1]+ex);
+  let svg=`<line x1="${L}" y1="70" x2="${W-L}" y2="70" stroke="var(--line)" stroke-width="3"/>`;
+  for(let i=0;i<=span;i++){const m=(h0+i)*60,X=x(m);svg+=`<g data-tl="${m}" style="cursor:pointer"><circle cx="${X}" cy="70" r="11" fill="${st.marks.includes(m)?"var(--manila)":"var(--raised)"}" stroke="var(--manila)" stroke-width="2"/><text x="${X}" y="96" text-anchor="middle" font-size="10" fill="var(--fg)">${t24(m)}</text></g>`;
+    for(const q of [15,30,45])if(i<span)svg+=`<line x1="${x(m+q)}" y1="65" x2="${x(m+q)}" y2="75" stroke="var(--muted)"/>`}
+  svg+=`<circle cx="${x(b.s)}" cy="70" r="6" fill="var(--ok)"/><text x="${x(b.s)}" y="112" text-anchor="middle" font-size="10" fill="var(--ok)">start ${t24(b.s)}</text>`;
+  let tot=0;for(let i=1;i<pts.length;i++){const a=x(pts[i-1]),c=x(Math.min(pts[i],(h0+span)*60)),d=pts[i]-pts[i-1];tot+=d;
+    svg+=`<path d="M${a},62 Q${(a+c)/2},${20} ${c},62" fill="none" stroke="var(--stamp)" stroke-width="2"/><text x="${(a+c)/2}" y="34" text-anchor="middle" font-size="10" font-weight="700" fill="var(--stamp)">${d>=60?hm(d).replace(" 00 min",""):d+" min"}</text>`}
+  return `<div class="board"><div class="row" style="justify-content:space-between"><span class="label">Timeline: jump to the o'clock</span><button class="btn ghost mini" data-clr="0">Clear</button></div>
+    <p class="hint">Tap an o'clock to jump to it. Then type the minutes for your last jump.</p>
+    <svg viewBox="0 0 ${W} 120" style="width:100%;max-width:420px;display:block;margin:0 auto" role="img" aria-label="Timeline">${svg}</svg>
+    <div class="row" style="justify-content:center"><label class="small">Last jump: <input class="tlin" data-tlx="1" inputmode="numeric" maxlength="3" value="${esc(st.extra)}" style="width:60px"> min</label></div>
+    <p class="dout">${pts.length>1?`Jumps: ${pts.slice(1).map((p,i)=>p-pts[i]).map(d=>d+" min").join(" + ")} = <b>${hm(tot)}</b> · lands on <b>${t24(pts[pts.length-1])}</b>`:"No jumps yet."}</p></div>`}
+
+/* ----- flat shapes for the Painted Blocks Lab: area and perimeter ----- */
+function polyEdges(cells){const k=new Set(cells.map(c=>c.join(",")));let e=0;for(const [x,y] of cells)for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])if(!k.has((x+a)+","+(y+b)))e++;return e}
+function flatSVG(cells,label){const u=40,mx=Math.max(...cells.map(c=>c[0])),my=Math.max(...cells.map(c=>c[1])),k=new Set(cells.map(c=>c.join(",")));
+  let s="";const P=(x,y)=>[8+x*u,8+(my-y)*u];
+  for(const [x,y] of cells){const [X,Y]=P(x,y);s+=`<rect x="${X}" y="${Y}" width="${u}" height="${u}" fill="color-mix(in srgb,var(--manila) 30%,var(--raised))"/>`}
+  for(const [x,y] of cells){const [X,Y]=P(x,y);const ln=(a,b,c,d)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--fg)" stroke-width="2.5" stroke-linecap="round"/>`;
+    if(!k.has(x+","+(y+1)))s+=ln(X,Y,X+u,Y);if(!k.has(x+","+(y-1)))s+=ln(X,Y+u,X+u,Y+u);if(!k.has((x-1)+","+y))s+=ln(X,Y,X,Y+u);if(!k.has((x+1)+","+y))s+=ln(X+u,Y,X+u,Y+u)}
+  const W=(mx+1)*u+16,H=(my+1)*u+16;
+  return `<svg class="bsvg" viewBox="0 0 ${W} ${H+22}" style="max-width:${Math.min(W*1.2,300)}px" role="img" aria-label="Flat shape made of equal squares">${s}<text x="${W/2}" y="${H+16}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--fg)">${label}</text></svg>`}
+function stairSVG(Wd,Hd,c,h1,lab){ // polygon: top-left (0,0) … with a step down on the right
+  const sc=Math.min(210/Wd,150/Hd),X=v=>58+v*sc,Y=v=>18+v*sc,pts=[[0,0],[Wd-c,0],[Wd-c,Hd-h1],[Wd,Hd-h1],[Wd,Hd],[0,Hd]];
+  let s=`<polygon points="${pts.map(([a,b])=>X(a)+","+Y(b)).join(" ")}" fill="color-mix(in srgb,var(--manila) 25%,var(--raised))" stroke="var(--fg)" stroke-width="2.5"/>`;
+  const t=(x,y,txt,anc)=>`<text x="${x}" y="${y}" text-anchor="${anc||"middle"}" font-size="13" font-weight="700" fill="${txt.includes("?")?"var(--stamp)":"var(--fg)"}">${txt}</text>`;
+  if(lab.left)s+=t(X(0)-6,Y(Hd/2)+4,lab.left,"end");if(lab.bottom)s+=t(X(Wd/2),Y(Hd)+16,lab.bottom);if(lab.top)s+=t(X((Wd-c)/2),Y(0)-5,lab.top);
+  if(lab.upR)s+=t(X(Wd-c)+5,Y((Hd-h1)/2)+4,lab.upR,"start");if(lab.loR)s+=t(X(Wd)+5,Y(Hd-h1/2)+4,lab.loR,"start");if(lab.step)s+=t(X(Wd-c/2),Y(Hd-h1)-5,lab.step);
+  return `<svg class="bsvg" viewBox="0 0 ${X(Wd)+50} ${Y(Hd)+26}" style="max-width:320px" role="img" aria-label="Shape with right angles">${s}</svg>`}
+function gridSVG(pts){const u=26,G=8,H=6;let s="";for(let i=0;i<=G;i++)s+=`<line x1="${10+i*u}" y1="10" x2="${10+i*u}" y2="${10+H*u}" stroke="var(--line)"/>`;for(let j=0;j<=H;j++)s+=`<line x1="10" y1="${10+j*u}" x2="${10+G*u}" y2="${10+j*u}" stroke="var(--line)"/>`;
+  const P=([x,y])=>[10+x*u,10+(H-y)*u];s+=`<polygon points="${pts.map(p=>P(p).join(",")).join(" ")}" fill="color-mix(in srgb,var(--ok) 30%,transparent)" stroke="var(--ok)" stroke-width="2.5"/>`;
+  pts.forEach(p=>{const [X,Y]=P(p);s+=`<circle cx="${X}" cy="${Y}" r="3.5" fill="var(--fg)"/>`});
+  return `<svg class="bsvg" viewBox="0 0 ${20+G*u} ${20+H*u}" style="max-width:300px" role="img" aria-label="Triangle on a centimetre grid">${s}</svg>`}
+const shoelace=p=>Math.abs(p.reduce((s,[x,y],i)=>{const [a,b]=p[(i+1)%p.length];return s+x*b-a*y},0))/2;
+function genFlat(level){
+  for(let t=0;t<300;t++){
+    const kinds=level===2?["sq","miss"]:["sq","miss","tri","tri"],k=kinds[rnd(kinds.length)];
+    let q,ans,M,clues,solve,unit=" cm";
+    if(k==="sq"){const pool=level===2?[SHAPES.L(2,2),SHAPES.row(2),SHAPES.row(3),SHAPES.T(3,1),SHAPES.L(3,2)]:[SHAPES.T(3,1),SHAPES.L(3,2),SHAPES.plus(1),SHAPES.U(2,3),SHAPES.L(3,3),SHAPES.T(3,2)];
+      const sh=pool[rnd(pool.length)],n=sh.cells.length,sd=2+rnd(6);if(n===3&&sd===4&&/L-shape/.test(sh.name))continue;
+      const A=n*sd*sd,E=polyEdges(sh.cells);ans=E*sd;
+      q=`<p>This flat shape is made of <b>${n} equal squares</b> joined edge to edge (the joins aren't drawn). All its corners are right angles, and every long edge is a whole number of short edges.</p><div class="bpic">${flatSVG(sh.cells,`Area = ${A} cm²`)}</div><p class="ask">What is the perimeter of the shape?</p>`;
+      M=[[n*sd,"That counts SQUARES. The perimeter counts EDGES around the outside."],[E,`That's how many short edges there are. Each one is ${sd} cm long.`],[4*n*sd,"That counts every edge of every square, including the ones inside the shape."],[(E-2)*sd,"Count the inner corner edges too: go all the way round."]];
+      solve=[`Split it into ${n} equal squares.`,`One square = ${A} ÷ ${n} = ${sd*sd} cm².`,`Short edge = the square root of ${sd*sd} = ${sd} cm.`,`Go round the outside and count the short edges: ${E}.`,`Perimeter = ${E} × ${sd} = ${ans} cm.`];
+      clues=["Split the shape into equal squares. Area ÷ number of squares = area of one square.","Square root of one square's area = the short edge.","Count the perimeter in short edges, then × the short edge."]}
+    if(k==="miss"){const Wd=8+rnd(13),Hd=6+rnd(11),c=2+rnd(Wd-4),h1=2+rnd(Hd-3);if(Wd-c<2||Hd-h1<2)continue;if(Hd===10&&h1===4)continue;
+      const v=level===2?rnd(2):rnd(3);
+      if(v===0){ans=Hd-h1;q=`<p>All the corners of this shape are right angles.</p><div class="bpic">${stairSVG(Wd,Hd,c,h1,{left:Hd+" cm",loR:h1+" cm",upR:"? cm"})}</div><p class="ask">What is the missing length marked ?</p>`;
+        M=[[Hd+h1,"Going UP the right side must equal going UP the left side. Subtract, don't add."],[Hd,`${Hd} cm is the whole left side. The right side is split into two steps.`],[h1,"That's the other step."]];
+        solve=[`Total going up on the left = total going up on the right.`,`Left: ${Hd} cm. Right: ${h1} cm + ? cm.`,`? = ${Hd} − ${h1} = ${ans} cm.`];clues=["Total going up = total going down.",`The left side (${Hd}) = the two steps on the right added together.`,`${h1} + ? = ${Hd}.`]}
+      else if(v===1){ans=c;q=`<p>All the corners of this shape are right angles.</p><div class="bpic">${stairSVG(Wd,Hd,c,h1,{bottom:Wd+" cm",top:(Wd-c)+" cm",step:"? cm"})}</div><p class="ask">What is the missing length marked ?</p>`;
+        M=[[Wd+(Wd-c),"Going RIGHT along the top must equal going right along the bottom. Subtract."],[Wd,"That's the whole bottom edge."],[Wd-c,"That's the top edge you were given."]];
+        solve=[`Total going right along the top = total going right along the bottom.`,`Bottom: ${Wd} cm. Top: ${Wd-c} cm + ? cm.`,`? = ${Wd} − ${Wd-c} = ${ans} cm.`];clues=["Total going right = total going left.",`The bottom (${Wd}) = the two top parts added together.`,`${Wd-c} + ? = ${Wd}.`]}
+      else{ans=2*(Wd+Hd);q=`<p>All the corners of this shape are right angles.</p><div class="bpic">${stairSVG(Wd,Hd,c,h1,{left:Hd+" cm",bottom:Wd+" cm"})}</div><p class="ask">What is the perimeter of the shape?</p>`;
+        M=[[Wd+Hd,"That only counts two sides. Go all the way round."],[2*(Wd+Hd)-c-h1,"Don't forget the step edges: going right on top adds up to the bottom, and going up on the right adds up to the left."],[Wd*Hd,"That's an area idea. Perimeter = distance round the outside."]];
+        solve=[`All the edges going right along the top add up to the bottom: ${Wd} cm.`,`All the edges going up on the right add up to the left: ${Hd} cm.`,`Perimeter = ${Wd} + ${Wd} + ${Hd} + ${Hd} = ${ans} cm.`];clues=["Total going right = total going left; total going up = total going down.","You don't need each step: the steps add up to the side opposite them.",`So it's the same as a ${Wd} × ${Hd} rectangle's perimeter.`]}}
+    if(k==="tri"){unit=" cm²";let p,A;
+      if(rnd(2)){const x1=rnd(3),b=2+rnd(5),y0=rnd(2),hh=2+rnd(4-y0),x3=rnd(8);if(x1+b>8||y0+hh>6)continue;p=[[x1,y0],[x1+b,y0],[x3,y0+hh]];A=b*hh/2;
+        if(A%1)continue;if(""+p===""+[[1,1],[5,1],[3,4]])continue;ans=A;
+        M=[[b*hh,"That's the whole rectangle. A triangle is HALF of base × height."],[b+hh,"Area = ½ × base × height. Multiply, don't add."],[b*hh/2+b,"Count the base and height squares again."]];
+        solve=[`Base = ${b} cm (along the grid line). Height = ${hh} cm (straight up to the top corner).`,`Triangle = half of base × height.`,`½ × ${b} × ${hh} = ${ans} cm².`];clues=["Find the BASE along a grid line, and the HEIGHT straight up from it.","Area of a triangle = ½ × base × height.",`½ × ${b} × ${hh}.`]}
+      else{const W=3+rnd(5),H=3+rnd(3),a=1+rnd(H-1),bx=1+rnd(W-1),ox=rnd(8-W+1),oy=rnd(6-H+1);p=[[ox,oy],[ox+W,oy+a],[ox+bx,oy+H]];
+        const box=W*H,t1=W*a/2,t2=bx*H/2,t3=(W-bx)*(H-a)/2;A=box-t1-t2-t3;if(A%1||A!==shoelace(p)||A<=0)continue;ans=A;
+        M=[[box,"That's the whole box. Now subtract the corner triangles."],[box-t1,"Subtract ALL three corner triangles."],[2*A,"Each corner triangle is HALF of its rectangle."]];
+        solve=[`Box method: draw a rectangle round the triangle: ${W} × ${H} = ${box} cm².`,`Corner triangles: ½ × ${W} × ${a} = ${t1}, ½ × ${bx} × ${H} = ${t2}, ½ × ${W-bx} × ${H-a} = ${t3}.`,`Area = ${box} − ${t1} − ${t2} − ${t3} = ${ans} cm².`];clues=["No side lies on a grid line, so use the BOX method.",`Draw a rectangle round it (${W} × ${H}). Then cut off the 3 corner triangles.`,`Each corner triangle = ½ × its width × its height.`]}
+      q=`<p>The grid is made of 1 cm squares.</p><div class="bpic">${gridSVG(p)}</div><p class="ask">What is the area of the shaded triangle?</p>`}
+    if(!(ans>0))continue;
+    const o=opts4(ans,M,"Check your working again.");
+    return {gen:true,kind:"flat-"+k,q,opts:o.opts.map(x=>x+unit),a:o.a,why:o.why,clues,explain:solve.join(" "),solve};
+  }
+}
+
+const HEIST_CASES2=[{
+  id:"tower", tab:"CASE 19", title:"The Number Tower", gen:"genTower",
+  blurb:"Each block is the sum of the two below it. Climb up, or climb back down.",
+  rule:"Going up: add. Going down: above − neighbour.",
+  steps:["Each block = the sum of the two blocks directly below it.","Going UP: add the two blocks below.","Going DOWN: missing block = block above − its neighbour.","Look for a block where you know the block above and one neighbour. Fill it in, then repeat.","Level 3 trick: middle blocks count more. 3-block bottom: top = a + 2b + c. 4-block bottom: top = a + 3b + 3c + d.","Check by building the tower back up."],
+  fromTest:"From her SPGS-style maths practice: number towers (pyramids of sums).",
+  evidence:"The thief's safe code is the top of a tower with 6, 4 and 9 on the bottom row. Their code card shows that number."
+},{
+  id:"station", tab:"CASE 20", title:"The Station Clock", gen:"genStation",
+  blurb:"Trains, timetables and turkeys: jump to the o'clock and never lose an hour.",
+  rule:"Draw a timeline. Jump to the o'clock first.",
+  steps:["Draw a timeline. Jump to the o'clock FIRST (11:45 → 12:00 is 15 min), then add what's left.","59 min = 1 hour − 1 min.","Check: did I cross an o'clock? Then the hour must go up.","Hours first, then minutes. 60 minutes = 1 hour, so “2 h 65 min” is really 3 h 05 min.","Overnight: jump to midnight first.","Backwards: count back to the o'clock, then the rest.","0.25 h = 15 min, 0.5 h = 30 min, 0.75 h = 45 min.","“Quickest” (shortest journey) ≠ “arrives first” (earliest arrival)."],
+  fromTest:"From her maths paper: 11:45 + 59 minutes. She wrote 11:44, but the answer was 12:44.",
+  evidence:"The thief's train left at 10:48 and the journey took 57 minutes. Their ticket shows the arrival time."
+}];
+
 /* ----- assemble cases ----- */
 CASES[2].puzzles.push(CASES[2].extra.shift());          // 6 originals in every first-mystery case
 CASES[0].gen="genSeating";
 CASES[1].exam=LOGIC_EXAM.concat(LOGIC_SIZE.filter(p=>p.lvl===3)); CASES[2].exam=ARGS_EXAM;
 CASES[1].extra.push(...LOGIC_SIZE.filter(p=>p.lvl===2));
-CASES.push(...NEW_CASES,...MATHS_CASES,...TENSE_CASES,...QUEST_CASES,...DIGIT_CASES,...NUM_CASES,...HEIST_CASES);
-const GENS={genSeating,genRanking,genLiars,genGrid,genVault,genSafe,genCounting,genTense,genDigits,genCoins,genVenn,genBlocks,genPyramid};
+CASES.push(...NEW_CASES,...MATHS_CASES,...TENSE_CASES,...QUEST_CASES,...DIGIT_CASES,...NUM_CASES,...HEIST_CASES,...HEIST_CASES2);
+const GENS={genSeating,genRanking,genLiars,genGrid,genVault,genSafe,genCounting,genTense,genDigits,genCoins,genVenn,genBlocks,genPyramid,genTower,genStation};
 const LEVELS=[null,{name:"Trainee",tag:"Level 1"},{name:"Detective",tag:"Level 2"},{name:"Exam level",tag:"Level 3"}];
 const UNLOCK=10;
 
@@ -1979,14 +2258,16 @@ const MYSTERIES=[
      {name:"Mr Penny",role:"the bursar",face:"🪙",l23:false,p18:true,alibi:"Mr Penny has locker 35, but the till CAN take 35p (seven 5p coins). Never multiply the coins! Evidence 1 rules him out."},
      {name:"Miss Sprinkle",role:"the dinner lady",face:"🧁",l23:true,p18:true}],
    thief:2,win:"Miss Sprinkle has locker 23 (the biggest amount the till can't take: 24 to 28 is 5 ticks in a row) and ordered 18 puddings (6 pudding only + 12 both). List and tick, and middle first! 🍮"},
-  {id:"heist",key:"caught9",title:"The Strangaria Heist",cases:["painted","pyramid"],
-   intro:"The Strang Crown has been stolen from the Royal Vault of Strangaria! The thief broke through a door made of glued cubes and escaped with the royal cannonballs. Crack the Painted Blocks Lab and the Pyramid of Numbers to unmask them.",
-   traits:[["b18","Badge 18","Badge 21"],["l20","Locker 20","Locker 10"]],
+  {id:"heist",key:"caught9",title:"The Strangaria Heist",cases:["painted","pyramid","tower","station"],
+   intro:"The Strang Crown has been stolen from the Royal Vault of Strangaria! The thief broke through a door made of glued cubes and escaped with the royal cannonballs. Crack the Painted Blocks Lab, the Pyramid of Numbers, the Number Tower and the Station Clock to unmask them.",
+   traits:[["b18","Badge 18","Badge 21"],["l20","Locker 20","Locker 10"],["c23","Code 23","Code 19"],["a1145","Arrived 11:45","Arrived 10:45"]],
    suspects:[
-     {name:"Baron Brick",role:"the vault guard",face:"🧱",b18:true,l20:false,alibi:"Baron Brick has locker 10, but 10 is only the BOTTOM layer. Altogether: 1 + 3 + 6 + 10 = 20. Evidence 2 rules him out."},
-     {name:"Countess Cube",role:"the royal treasurer",face:"🎲",b18:false,l20:true,alibi:"Countess Cube wears badge 21, but 24 − 3 only hides one face per join. Each join hides 2: 24 − 6 = 18. Evidence 1 rules her out."},
-     {name:"Sir Pyramus",role:"the cannon keeper",face:"🔺",b18:true,l20:true}],
-   thief:2,win:"Sir Pyramus wears badge 18 (4 cubes: 24 faces − 3 joins × 2 = 18) and has locker 20 (1 + 3 + 6 + 10 balls altogether). Each join hides 2 faces, and read it twice! 👑"}
+     {name:"Baron Brick",role:"the vault guard",face:"🧱",b18:true,l20:false,c23:true,a1145:true,alibi:"Baron Brick has locker 10, but 10 is only the BOTTOM layer. Altogether: 1 + 3 + 6 + 10 = 20. Evidence 2 rules him out."},
+     {name:"Countess Cube",role:"the royal treasurer",face:"🎲",b18:false,l20:true,c23:true,a1145:true,alibi:"Countess Cube wears badge 21, but 24 − 3 only hides one face per join. Each join hides 2: 24 − 6 = 18. Evidence 1 rules her out."},
+     {name:"Sir Pyramus",role:"the cannon keeper",face:"🔺",b18:true,l20:true,c23:true,a1145:true},
+     {name:"Lord Ladder",role:"the tower keeper",face:"🪜",b18:true,l20:true,c23:false,a1145:true,alibi:"Lord Ladder's code is 19, but that's just 6 + 4 + 9 added along the bottom. Build the tower: 10, 13, then 10 + 13 = 23. Evidence 3 rules him out."},
+     {name:"Madame Minute",role:"the station master",face:"⏰",b18:true,l20:true,c23:true,a1145:false,alibi:"Madame Minute's ticket says 10:45, but 10:48 + 57 min crosses 11 o'clock: 12 min to 11:00, then 45 more = 11:45. Evidence 4 rules her out."}],
+   thief:2,win:"Sir Pyramus wears badge 18 (4 cubes: 24 faces − 3 joins × 2 = 18) and has locker 20 (1 + 3 + 6 + 10 balls altogether). Code 23 (6, 4, 9 → 10, 13 → 23) and arrived 11:45 (jump to the o'clock!). Each join hides 2 faces, and read it twice! 👑"}
 ];
 const caseById=id=>CASES.find(c=>c.id===id);
 const mysteryOf=c=>MYSTERIES.find(m=>m.cases.includes(c.id));
@@ -2286,11 +2567,13 @@ const SKETCH={seats:"Draw _ _ _ _ seats (or a circle with the first person at th
   count:"Write it all out: dates in a list, or “everyone has 1, then count the extras”.",
   digits:"Range first (what totals are possible?), then the restricting clue, then test 2–3 arrangements on paper.",
   coins:"List 1, 2, 3… and tick what you can make. Stop at a run as long as the smallest coin. The biggest unticked number is the answer.",
-  painted:"6 × cubes − 2 × joins (mark each join). Then × the area of one face. A cut makes 2 new unpainted faces.",
+  painted:"6 × cubes − 2 × joins (mark each join). Then × the area of one face. A cut makes 2 new unpainted faces. Flat shapes: split into equal squares. Count edges for perimeter, squares for area.",
+  tower:"Going down: above − neighbour. Going up: add. Middle blocks count more.",
+  station:"Draw a timeline, jump to the o'clock. Crossed an o'clock? The hour goes up.",
   pyramid:"Write each layer as a little triangle of numbers. Underline what it asks: altogether, total or only. Use the part before.",
   venn:"Draw two circles in a box. Middle first, then neither (outside), then fill the gap. Read again: ONLY or TOTAL?",
   tense:"Three questions: When? Finished or still going? What order? Cross out options that add details."};
-const EXAM_CASES=["seats","logic","args","rank","liars","grid","court","flaws","tense","vault","safe","count","digits","coins","venn","painted","pyramid"];
+const EXAM_CASES=["seats","logic","args","rank","liars","grid","court","flaws","tense","vault","safe","count","digits","coins","venn","painted","pyramid","tower","station"];
 function examPick(id,level,used){
   const c=caseById(id);
   for(let t=0;t<20;t++){
@@ -2326,7 +2609,7 @@ function examSetupView(){
 }
 let examTimer=null;
 function startExam(){
-  const n=state.exN, level=state.exL, ids=focusOn()&&!focusDone()?EXAM_CASES.filter(id=>FOCUS_IDS.includes(id)||(state.exMaths&&FREE_IDS.includes(id))):EXAM_CASES.filter(id=>state.exMaths||!["vault","safe","count","digits","coins","venn","painted","pyramid"].includes(id));
+  const n=state.exN, level=state.exL, ids=focusOn()&&!focusDone()?EXAM_CASES.filter(id=>FOCUS_IDS.includes(id)||(state.exMaths&&FREE_IDS.includes(id))):EXAM_CASES.filter(id=>state.exMaths||!["vault","safe","count","digits","coins","venn","painted","pyramid","tower","station"].includes(id));
   const used=new Set(), qs=[]; let order=shuffle(ids);
   while(qs.length<n){if(!order.length)order=shuffle(ids);const p=examPick(order.shift(),level,used);if(p)qs.push(p)}
   state={view:"exam",exN:n,exL:level,exMaths:state.exMaths,qs,ans:Array(n).fill(null),i:0,end:Date.now()+n*60000,start:Date.now(),skipped:[]};
@@ -2460,6 +2743,8 @@ function trophies(){
    ["⭕","Venn victor","12+ at Level 2 in the Venn Vault",lvPts(caseById("venn"),2)>=12],
    ["🧊","Block builder","12+ at Level 2 in the Painted Blocks Lab",lvPts(caseById("painted"),2)>=12],
    ["🔺","Pyramid master","12+ at Level 2 in the Pyramid of Numbers",lvPts(caseById("pyramid"),2)>=12],
+   ["🧱","Tower builder","12+ at Level 2 in the Number Tower",lvPts(caseById("tower"),2)>=12],
+   ["⏰","Station master","12+ at Level 2 in the Station Clock",lvPts(caseById("station"),2)>=12],
    ["✏️","Never leave it blank","Answer a Level 3 question after using a hint",!!progress.noBlank],
    ["🗺️","Explorer",`Start all ${CASES.length} cases`,played.length>=CASES.length],
    ["⭐","Superintendent","Reach Superintendent rank",["Superintendent","Chief Superintendent"].includes(rank())]
@@ -2520,7 +2805,7 @@ const focusOn=()=>!(progress.focus&&progress.focus.on===false);
 const focusPin=()=>(progress.focus&&progress.focus.pin)||"2711";
 const fMet=f=>lvPts(caseById(f.id),f.lvl)>=f.need;
 const focusDone=()=>FOCUS.every(fMet);
-const FREE_IDS=["coins","venn","painted","pyramid"]; // open during Focus mode, but not Focus targets
+const FREE_IDS=["coins","venn","painted","pyramid","tower","station"]; // open during Focus mode, but not Focus targets
 const caseLocked=c=>focusOn()&&!focusDone()&&!FOCUS_IDS.includes(c.id)&&!FREE_IDS.includes(c.id);
 const today=()=>new Date().toISOString().slice(0,10);
 const focusToday=()=>((progress.focusLog||{})[today()]||0);
@@ -2681,15 +2966,19 @@ coins:{title:"How to crack coin-amount puzzles",steps:[
  {say:"Your turn. Coins worth 3p and 5p. What's the largest amount you can't make?",puzzle:"Coins worth <b>3p and 5p</b>.<br><b>What is the largest amount you can NOT make exactly?</b>",ask:["7p","8p","15p"],a:0,no:[null,"8 = 3 + 5 ✓","15 = 5 + 5 + 5 ✓, and you should never multiply the coins!"],ok:"Ticks: 3, 5, 6, 8, 9, 10. That's 3 in a row (the smallest coin is 3), so stop. The biggest unticked is 7p."},
  {say:"One more: coins worth 4p and 7p. Smallest coin is 4, so how many ticks in a row do you need before you stop?",puzzle:"Coins worth <b>4p and 7p</b>.<br><b>What is the largest amount you can NOT make exactly?</b>",ask:["4 in a row","7 in a row","2 in a row"],a:0,no:[null,"The run is as long as the SMALLEST coin.","The run is as long as the SMALLEST coin."],ok:"Ticks: 4, 7, 8, 11, 12, 14, 15, 16, then 18, 19, 20, 21 is 4 in a row. The biggest unticked is 17p. Now use the tick board in the case!"}
 ]},
-venn:{title:"How to crack “both” and “neither” puzzles",steps:[
- {say:"This is Q5 from your maths paper. When a question says “of these also”, “both”, “or both” or “neither”, DRAW A VENN: two overlapping circles in a box.",puzzle:`36 children had lunch. 23 had chicken. <b>12 of these</b> also had pudding. 7 had neither.<br><b>How many had pudding in total?</b>${vennPic("Chicken","Pudding",["","","",""],36)}`},
- {say:"Where do the 12 go?",ask:["In the MIDDLE: they had chicken AND pudding","In the pudding circle only","Add them on to the 23"],a:0,no:[null,"“12 of these” means 12 of the 23 chicken children. So they had both.","Trap! The 12 are already INSIDE the 23."],ok:"Middle first. Always!"},
- {say:"How many had chicken but NO pudding?",puzzle:`36 children had lunch. 23 had chicken. <b>12 of these</b> also had pudding. 7 had neither.<br><b>How many had pudding in total?</b>${vennPic("Chicken","Pudding",["","12","",""],36)}`,ask:["11 (23 − 12)","23","35 (23 + 12)"],a:0,no:[null,"23 is the whole chicken circle, middle included.","Trap! The 12 are already counted in the 23."],ok:"Chicken only = 11."},
- {say:"Where do the 7 who had neither go?",puzzle:`36 children had lunch. 23 had chicken. <b>12 of these</b> also had pudding. 7 had neither.<br><b>How many had pudding in total?</b>${vennPic("Chicken","Pudding",["11","12","",""],36)}`,ask:["Outside both circles, inside the box","In the middle"],a:0,no:[null,"The middle is for BOTH. Neither = outside."],ok:"Neither = outside."},
- {say:"Fill the gap. 36 altogether, and 11 + 12 + 7 = 30 are already placed. Pudding ONLY = ?",puzzle:`36 children had lunch. 23 had chicken. <b>12 of these</b> also had pudding. 7 had neither.<br><b>How many had pudding in total?</b>${vennPic("Chicken","Pudding",["11","12","","7"],36)}`,ask:["6","13","18"],a:0,no:[null,"36 − 23 = 13 forgets the 7 who had neither.","18 is the pudding TOTAL. First find the part outside the chicken circle."],ok:"Pudding only = 6. Check: 11 + 12 + 6 + 7 = 36 ✓"},
- {say:"Now read the question again. It says pudding IN TOTAL. So the answer is…",puzzle:`36 children had lunch. 23 had chicken. <b>12 of these</b> also had pudding. 7 had neither.<br><b>How many had pudding in total?</b>${vennPic("Chicken","Pudding",["11","12","6","7"],36)}`,ask:["18 (6 + 12)","6"],a:0,no:[null,"Trap! “In total” means the WHOLE pudding circle, both parts."],ok:"18! The two traps: the 12 are already in the 23, and “total” means both parts."},
- {say:"Your turn. 30 children. 18 play football. 7 of these also play tennis. 5 play neither. How many play tennis?",puzzle:`30 children. 18 play football. <b>7 of these</b> also play tennis. 5 play neither.<br><b>How many play tennis?</b>${vennPic("Football","Tennis",["","","",""],30)}`,ask:["14","7","12"],a:0,no:[null,"7 is just the middle (both).","30 − 18 = 12 forgets the 5 who play neither."],ok:"Middle 7, football only 11, neither 5, so tennis only = 30 − 11 − 7 − 5 = 7. Tennis = 7 + 7 = 14."},
- {say:"Last one: 40 people. 25 drink tea. 10 of these also drink coffee. 6 drink neither. How many drink coffee?",puzzle:`40 people. 25 drink tea. <b>10 of these</b> also drink coffee. 6 drink neither.<br><b>How many drink coffee?</b>${vennPic("Tea","Coffee",["","","",""],40)}`,ask:["19","9","15"],a:0,no:[null,"9 is coffee ONLY. Add the middle!","40 − 25 = 15 forgets the 6 who drink neither."],ok:"Middle 10, tea only 15, neither 6, coffee only = 40 − 15 − 10 − 6 = 9, so coffee = 9 + 10 = 19. Middle first, outside next, fill the gap, then ONLY or TOTAL? Now crack the case!"}
+venn:{title:"How to crack Venn puzzles: DRAW, PLACE, FIND, CHECK",steps:[
+ {say:"Every Venn question uses the same 4 steps: DRAW, PLACE, FIND, CHECK. Type 1: the middle is given.",puzzle:`32 pupils. 18 have a cat. 14 have a dog. 6 have a cat and a dog.<br><b>How many have neither?</b>${vennPic("Cats","Dogs",["","","",""],32)}`},
+ {say:"Step 1 is done: a box for all 32, and two circles. Step 2 – PLACE: where does the 6 go?",ask:["BOTH, in the middle","Cats only","Outside the circles"],a:0,no:[null,"They have a cat AND a dog.","Outside is for neither."],ok:"6 in the middle.",puzzle:`32 pupils. 18 have a cat. 14 have a dog. 6 have a cat and a dog.<br><b>How many have neither?</b>${vennPic("Cats","Dogs",["","6","",""],32)}`},
+ {say:"Is 18 the cats-ONLY part?",ask:["No, 18 is the WHOLE cat circle","Yes"],a:0,no:[null,"“18 have a cat” includes the 6 who also have a dog."],ok:"Step 3, Rule 1: cats only = 18 − 6 = 12.",puzzle:`32 pupils. 18 have a cat. 14 have a dog. 6 have a cat and a dog.<br><b>How many have neither?</b>${vennPic("Cats","Dogs",["12","6","",""],32)}`},
+ {say:"Dogs only?",ask:["8 (14 − 6)","14","20"],a:0,no:[null,"14 is the whole dog circle. Take away the middle.","Take the middle away, don't add it."],ok:"Dogs only = 8.",puzzle:`32 pupils. 18 have a cat. 14 have a dog. 6 have a cat and a dog.<br><b>How many have neither?</b>${vennPic("Cats","Dogs",["12","6","8",""],32)}`},
+ {say:"Rule 2: everyone = cats only + middle + dogs only + neither. So neither = ?",ask:["6 (32 − 12 − 6 − 8)","0 (32 − 18 − 14)","14"],a:0,no:[null,"TRAP! 18 and 14 both include the 6 in the middle, so 32 − 18 − 14 takes it away twice.","Use Rule 2: 32 − 12 − 6 − 8."],ok:"Step 4 – CHECK: 12 + 6 + 8 + 6 = 32 ✓. RE-READ: it wants NEITHER → 6.",puzzle:`32 pupils. 18 have a cat. 14 have a dog. 6 have a cat and a dog.<br><b>How many have neither?</b>${vennPic("Cats","Dogs",["12","6","8","6"],32)}`},
+ {say:"Type 2: the middle AND neither are given, and you find a whole circle. Step 2 – PLACE: “13 are wrapped toffees” is…",puzzle:`A jar has 40 sweets. 22 are wrapped. 13 are wrapped toffees. 10 are neither wrapped nor toffees.<br><b>How many toffees are there?</b>${vennPic("Wrapped","Toffee",["","","",""],40)}`,ask:["BOTH, the middle","Toffee only","The whole toffee circle"],a:0,no:[null,"They're wrapped AND toffees.","A wrapped toffee is in both circles."],ok:"13 in the middle, 10 outside."},
+ {say:"Step 3: wrapped only?",puzzle:`A jar has 40 sweets. 22 are wrapped. 13 are wrapped toffees. 10 are neither wrapped nor toffees.<br><b>How many toffees are there?</b>${vennPic("Wrapped","Toffee",["","13","","10"],40)}`,ask:["9 (22 − 13)","22"],a:0,no:[null,"22 is the whole wrapped circle. Rule 1: take away the middle."],ok:"Wrapped only = 9."},
+ {say:"Rule 2: toffee only = ?",puzzle:`A jar has 40 sweets. 22 are wrapped. 13 are wrapped toffees. 10 are neither wrapped nor toffees.<br><b>How many toffees are there?</b>${vennPic("Wrapped","Toffee",["9","13","","10"],40)}`,ask:["8 (40 − 9 − 13 − 10)","18 (40 − 22)"],a:0,no:[null,"That forgets the 10 who are neither."],ok:"Toffee only = 8. CHECK: 9 + 13 + 8 + 10 = 40 ✓."},
+ {say:"Step 4 – RE-READ: “How many toffees are there?” So the answer is…",puzzle:`A jar has 40 sweets. 22 are wrapped. 13 are wrapped toffees. 10 are neither wrapped nor toffees.<br><b>How many toffees are there?</b>${vennPic("Wrapped","Toffee",["9","13","8","10"],40)}`,ask:["21 (8 + 13)","8"],a:0,no:[null,"TRAP! 8 is toffee ONLY. All the toffees = toffee only + middle."],ok:"21 toffees. Rule 1: whole circle = only + middle."},
+ {say:"Type 3: the middle is NOT given. First: how many pupils are in at least one circle?",puzzle:`30 pupils. 19 swim. 15 run. 4 do neither.<br><b>How many swim AND run?</b>${vennPic("Swim","Run",["","","","4"],30)}`,ask:["26 (30 − 4)","34 (19 + 15)"],a:0,no:[null,"19 + 15 = 34 is more than 30! That's because the middle got counted twice."],ok:"26 are in at least one circle."},
+ {say:"19 + 15 = 34, but only 26 are inside the circles. So how many are in both?",ask:["8 (34 − 26)","4","34"],a:0,no:[null,"4 is neither.","34 counts the middle twice."],ok:"Both = 19 + 15 − (30 − 4) = 8. CHECK: swim only 11 + both 8 + run only 7 + neither 4 = 30 ✓. Rule: both = A + B − (everyone − neither).",puzzle:`30 pupils. 19 swim. 15 run. 4 do neither.<br><b>How many swim AND run?</b>${vennPic("Swim","Run",["11","8","7","4"],30)}`},
+ {say:"Every time: DRAW, PLACE, FIND, CHECK, then RE-READ: ONLY, TOTAL, BOTH or NEITHER? Now crack the case!"}
 ]},
 painted:{title:"How to crack painted-block puzzles",steps:[
  {say:"Like the H-shape on your SPGS paper, but with new numbers. Step 1: count the cubes. There are 8.",puzzle:`Eight 1 cm cubes are glued face to face into an H-shape, lying flat.<div class="bpic">${blocksSVG(SHAPES.H(3,2).cells,false)}</div><b>What is the total surface area?</b>`},
@@ -2699,7 +2988,11 @@ painted:{title:"How to crack painted-block puzzles",steps:[
  {say:"So how many faces are on the outside?",ask:["34 (48 − 14)","41 (48 − 7)","48"],a:0,no:[null,"Each join hides 2: take away 14, not 7.","The glued faces are hidden."],ok:"34 faces, and each is 1 cm², so 34 cm². Rule: 6 × cubes − 2 × joins."},
  {say:"If the cubes had 2 cm sides instead, what would the surface area be?",ask:["34 × 4 = 136 cm²","34 × 2 = 68 cm²"],a:0,no:[null,"One face is 2 cm × 2 cm = 4 cm², not 2."],ok:"Area of one face = side × side. Then multiply."},
  {say:"Painted rods! Three 3 × 1 × 1 rods are painted all over: two yellow and one blue. Then they're glued side by side. Glued faces disappear. How much yellow can you still see?",puzzle:`Three 3 cm × 1 cm × 1 cm rods are painted all over: <b>two are painted yellow and one is painted blue</b>. They are glued long sides together (seen from above):<div class="bpic">${rodsSVG(3,["y","y","b"])}</div><b>How many cm² of the outside are still yellow?</b>`,ask:["19 cm²","28 cm²","14 cm²"],a:0,no:[null,"28 is the yellow BEFORE gluing. The glued long sides can't be seen any more!","Don't forget the little ends: 1 cm² at each end of every rod."],ok:"Edge rod: top 3 + bottom 3 + ends 2 + outer side 3 = 11. Middle rod: 3 + 3 + 2 = 8. Total 19 cm²."},
- {say:"Last one: a cut makes NEW faces with no paint. This painted 6 × 2 × 2 block is cut into 3 equal pieces. Unpainted : painted for all the pieces?",puzzle:`A 6 cm × 2 cm × 2 cm block is painted all over, then cut into 3 equal pieces.<div class="bpic">${cutSVG(6,2,2,3)}</div><b>Unpainted area : painted area, in its simplest form?</b>`,ask:["2 : 7","7 : 2","1 : 7"],a:0,no:[null,"Unpainted comes FIRST. Read it twice!","Each cut makes TWO new faces, one on each side."],ok:"2 cuts × 2 new faces × 4 cm² = 16 unpainted. Painted = 2 × (12 + 12 + 4) = 56. 16 : 56 = 2 : 7 (÷ 8). Now crack the case!"}
+ {say:"Last one: a cut makes NEW faces with no paint. This painted 6 × 2 × 2 block is cut into 3 equal pieces. Unpainted : painted for all the pieces?",puzzle:`A 6 cm × 2 cm × 2 cm block is painted all over, then cut into 3 equal pieces.<div class="bpic">${cutSVG(6,2,2,3)}</div><b>Unpainted area : painted area, in its simplest form?</b>`,ask:["2 : 7","7 : 2","1 : 7"],a:0,no:[null,"Unpainted comes FIRST. Read it twice!","Each cut makes TWO new faces, one on each side."],ok:"2 cuts × 2 new faces × 4 cm² = 16 unpainted. Painted = 2 × (12 + 12 + 4) = 56. 16 : 56 = 2 : 7 (÷ 8)."},
+ {say:"PART 2: flat shapes. This L-shape is made of 3 equal squares, and its area is 48 cm². What's the area of ONE square?",puzzle:`An L-shape made of 3 equal squares. The long edges are twice the short edges.<div class="bpic">${flatSVG(SHAPES.L(2,2).cells,"Area = 48 cm²")}</div><b>What is its perimeter?</b>`,ask:["16 cm² (48 ÷ 3)","48 cm²","12 cm²"],a:0,no:[null,"That's all 3 squares together.","48 ÷ 3 = 16."],ok:"One square = 16 cm², so the short edge = 4 cm (4 × 4 = 16)."},
+ {say:"Now go round the outside and count SHORT edges, not squares. How many?",ask:["8","3","6"],a:0,no:[null,"3 is the number of squares! Perimeter counts edges.","Don't forget the two little edges in the inside corner."],ok:"8 short edges × 4 cm = 32 cm."},
+ {say:"Missing lengths: in a shape with right angles, total going up = total going down. The left side is 10 cm, and the right side is steps of 4 cm and ?",puzzle:`<div class="bpic">${stairSVG(12,10,5,4,{left:"10 cm",loR:"4 cm",upR:"? cm"})}</div>`,ask:["6 cm","14 cm","4 cm"],a:0,no:[null,"Subtract: 10 − 4.","That's the other step."],ok:"10 − 4 = 6 cm. The same works for going left and right."},
+ {say:"Area on a grid: triangle with corners (1,1), (5,1) and (3,4). Triangle = half of base × height.",puzzle:`<div class="bpic">${gridSVG([[1,1],[5,1],[3,4]])}</div>`,ask:["6 cm²","12 cm²","7 cm²"],a:0,no:[null,"12 is the whole 4 × 3 rectangle. A triangle is HALF.","½ × 4 × 3."],ok:"Base 4, height 3: ½ × 4 × 3 = 6 cm². No side on a grid line? Use the box method: draw a rectangle round it and subtract the corner triangles. Now crack the case!"}
 ]},
 pyramid:{title:"How to crack number pyramids",steps:[
  {say:"Each ball's number is the SUM of the 3 balls it touches in the layer below. Read it twice!",puzzle:`${PYR_INTRO}<br>A 3-layer pyramid with 1 on every bottom ball:${pyrPic(triBase(3,()=>1),false)}`},
@@ -2710,6 +3003,27 @@ pyramid:{title:"How to crack number pyramids",steps:[
  {say:"Run the formula backwards: 1 + 2 + … + N = 820. What is N?",ask:["40 (40 × 41 = 1640)","41","29"],a:0,no:[null,"41 × 42 ÷ 2 = 861. Too big.","Don't square-root 820. Double it first: 1640. Then find two numbers next to each other that multiply to 1640."],ok:"Double: 1640. The square root is about 40.5, so try 40 × 41 = 1640 ✓."},
  {say:"Use the part before! (a) 1 + 2 + … + 40 = 820. (b) 2 + 4 + … + 40 = 420. (c) What is 1 + 3 + 5 + … + 39?",ask:["400","420","410"],a:0,no:[null,"That's part (b), the even numbers.","Odd numbers = all numbers − even numbers."],ok:"820 − 420 = 400. Check: the first 20 odd numbers make 20 × 20 = 400 ✓."},
  {say:"Last rule: NEVER leave it blank. Stuck? What should you do?",ask:["Use a hint, then have a go","Leave it blank and move on"],a:0,no:[null,"A blank always scores 0. A sensible try might score!"],ok:"Use a hint and have a go. There's a ✏️ badge for answering a Level 3 question after using a hint. Now crack the case!"}
+]},
+tower:{title:"How to crack number towers",steps:[
+ {say:"Each block is the sum of the two blocks directly below it. Going UP: add. Going DOWN: block above − its neighbour.",puzzle:`<div class="tower"><div class="trow"><span class="brick">95</span></div><div class="trow"><span class="brick">45</span><span class="brick">?</span></div><div class="trow"><span class="brick">?</span><span class="brick">?</span><span class="brick">26</span></div><div class="trow"><span class="brick">12</span><span class="brick">?</span><span class="brick">?</span><span class="brick">11</span></div></div>`},
+ {say:"Find a block where you know the block ABOVE and one NEIGHBOUR. Which ? can you fill first?",ask:["The ? next to 45 (under 95)","The bottom ? next to 12"],a:0,no:[null,"Above that ? is another ?, so not yet."],ok:"Above it is 95, its neighbour is 45: 95 − 45 = 50."},
+ {say:"Now the ? next to 26 sits under the 50. What is it?",ask:["24 (50 − 26)","76 (50 + 26)"],a:0,no:[null,"Going DOWN: subtract, don't add."],ok:"24."},
+ {say:"The first block of that row sits under 45, next to 24. What is it?",ask:["21 (45 − 24)","69"],a:0,no:[null,"Going down: 45 − 24."],ok:"21."},
+ {say:"Bottom row: the ? next to 11 sits under 26.",ask:["15 (26 − 11)","37"],a:0,no:[null,"Going down: 26 − 11."],ok:"15."},
+ {say:"Last one: the ? under 24, next to 15.",ask:["9 (24 − 15)","39"],a:0,no:[null,"Going down: 24 − 15."],ok:"9. Check going up: 12 + 9 = 21 ✓ and 9 + 15 = 24 ✓.",puzzle:`<div class="tower"><div class="trow"><span class="brick">95</span></div><div class="trow"><span class="brick">45</span><span class="brick">50</span></div><div class="trow"><span class="brick">21</span><span class="brick">24</span><span class="brick">26</span></div><div class="trow"><span class="brick">12</span><span class="brick">9</span><span class="brick">15</span><span class="brick">11</span></div></div>`},
+ {say:"Level 3 trick: sometimes every block above the bottom has unknowns under it. Middle blocks count more! With 3 on the bottom, top = a + 2b + c.",puzzle:`<div class="tower"><div class="trow"><span class="brick">30</span></div><div class="trow"><span class="brick">?</span><span class="brick">?</span></div><div class="trow"><span class="brick">7</span><span class="brick">★</span><span class="brick">5</span></div></div>`,ask:["9","18","13"],a:0,no:[null,"18 is 2 × ?. Halve it!","Middle blocks count twice: 7 + 2 × ? + 5 = 30."],ok:"7 + 2 × ? + 5 = 30, so 2 × ? = 18, and ? = 9. With 4 on the bottom: top = a + 3b + 3c + d. Now crack the case!"}
+]},
+station:{title:"How to crack time questions",steps:[
+ {say:"MAIN TRICK: jump to the o'clock. Draw a timeline and land on the o'clock FIRST.",puzzle:"A train leaves at <b>11:45</b>. The journey takes <b>59 minutes</b>. When does it arrive?"},
+ {say:"11:45 → 12:00 is how many minutes?",ask:["15","45","5"],a:0,no:[null,"45 is the minutes already gone in that hour. Count forwards to 12:00.","Count from 45 up to 60."],ok:"15 minutes to reach 12:00."},
+ {say:"59 − 15 = 44 minutes left. So the train arrives at…",ask:["12:44","11:44","12:59"],a:0,no:[null,"TRAP! You crossed an o'clock, so the hour must go up.","You've already used 15 of the 59 minutes."],ok:"12:44! Second trick: 59 min = 1 hour − 1 min, so 11:45 + 1 h = 12:45, then − 1 min = 12:44."},
+ {say:"Hours first, then jump. 10:50 + 2 h 35 min = ?",ask:["13:25","12:85","13:85"],a:0,no:[null,"There's no :85! 10:50 + 2 h = 12:50, then 10 min to 13:00, then 25 more.","Minutes can't go above 59."],ok:"12:50 → 13:00 (10 min) → + 25 min = 13:25."},
+ {say:"A 2 h 50 min journey has three 5-minute delays. How long is it altogether?",ask:["3 h 05 min","2 h 65 min","3 h 15 min"],a:0,no:[null,"65 minutes = 1 h 05 min, so carry the hour.","3 × 5 = 15 minutes, and 50 + 15 = 65 = 1 h 05."],ok:"50 + 15 = 65 min = 1 h 05, so 3 h 05 min."},
+ {say:"Overnight: 21:47 → 05:32. Jump to midnight first!",ask:["7 h 45 min","16 h 15 min","8 h 45 min"],a:0,no:[null,"Don't just subtract the times. Jump to midnight.","Count again: 2 h 13 min + 5 h 32 min."],ok:"21:47 → 00:00 = 2 h 13 min, then 00:00 → 05:32 = 5 h 32 min. Total 7 h 45 min."},
+ {say:"Backwards: dinner at 7:00 pm, the roast takes 1 h 25 min. When does it go in?",ask:["5:35 pm","5:75 pm","6:35 pm"],a:0,no:[null,"No such time! 7:00 − 1 h = 6:00, then back 25 min = 5:35.","Take away the hour AND the 25 minutes."],ok:"5:35 pm. And greens taking 12 min go on at 6:48 pm."},
+ {say:"Decimal hours: how long is 1.5 hours?",ask:["1 h 30 min","1 h 50 min","1 h 05 min"],a:0,no:[null,"TRAP! 0.5 of an hour is half an hour = 30 min.","0.5 h = 30 minutes."],ok:"0.25 h = 15 min, 0.5 h = 30 min, 0.75 h = 45 min."},
+ {say:"Formula: “40 min per kg + 25 min” for a 2.5 kg chicken. How long?",ask:["2 h 05 min","1 h 25 min","2 h 25 min"],a:0,no:[null,"40 × 2.5 = 100, + 25 = 125 min. That's 2 h 05, not 1 h 25 (an hour is 60 min, not 100).","Add the 25 minutes only once."],ok:"40 × 2.5 = 100 min, + 25 = 125 min = 2 h 05 min."},
+ {say:"Last one: “quickest” means the SHORTEST journey. “Arrives first” means the EARLIEST arrival. They can be different trains! Re-read before you answer.",ask:["Got it: quickest ≠ arrives first","They're always the same"],a:0,no:[null,"A train that leaves later can be quicker but still arrive later."],ok:"Now crack the case!"}
 ]},
 digits:{title:"How to crack digit-box puzzles",steps:[
  {say:"These are the Pretest Plus drag-and-drop puzzles. One method cracks them all: RANGE first, then the clue that RESTRICTS it, then TEST 2–3 options on paper.",puzzle:"<b>Puzzle 1:</b> Use 1, 2, 3, 4, 5 once each to make <b>□□□ × □□</b> as LARGE as possible."},
@@ -2823,6 +3137,8 @@ function boardHTML(b,p){
   if(b.type==="venn") return vennHTML(b);
   if(b.type==="joins") return joinsHTML(b);
   if(b.type==="pyr") return pyrBoardHTML(b);
+  if(b.type==="tower") return towerBoardHTML(b);
+  if(b.type==="tl") return tlHTML(b);
   const n=b.names.length, k=npIndex(p);
   if(!state.boards){state.boards=[Array(n).fill(-1)];state.marks=[null]}
   const seatBtn=(a,i,label)=>{const v=state.boards[a][i];
@@ -2867,6 +3183,12 @@ function gridHTML(b){
     <p class="hint">Tap a box to cycle: ${b.values.slice(1).join(" → ")} → empty.${b.countF?" The last column counts the lies (F) in each row.":""}</p>${h}</div>`;
 }
 function wireBoard(b){
+  if(b.type==="tower"){const hl=(k,on)=>{const [r,i]=k.split(",").map(Number);[(r-1)+","+i,(r-1)+","+(i+1)].forEach(c=>{const e=app.querySelector(`[data-tk2="${c}"]`);if(e)e.classList.toggle("hl",on)})};
+    app.querySelectorAll("input[data-tk2]").forEach(inp=>{inp.oninput=()=>{inp.value=inp.value.replace(/[^0-9]/g,"");state.boards[0][inp.dataset.tk2]=inp.value};inp.onfocus=()=>hl(inp.dataset.tk2,true);inp.onblur=()=>hl(inp.dataset.tk2,false)});
+    app.querySelectorAll("[data-clr]").forEach(btn=>btn.onclick=()=>{state.boards[0]={};render(true)});return}
+  if(b.type==="tl"){app.querySelectorAll("[data-tl]").forEach(g=>g.onclick=()=>{const m=+g.dataset.tl;if(m<=b.s)return;const L=state.boards[0].marks;const i=L.indexOf(m);if(i>=0)L.splice(i,1);else L.push(m);render(true)});
+    app.querySelectorAll("[data-tlx]").forEach(inp=>inp.onchange=()=>{state.boards[0].extra=inp.value.replace(/[^0-9]/g,"");render(true)});
+    app.querySelectorAll("[data-clr]").forEach(btn=>btn.onclick=()=>{state.boards[0]={marks:[],extra:""};render(true)});return}
   if(b.type==="joins"){app.querySelectorAll("[data-jn]").forEach(btn=>btn.onclick=()=>{state.boards[0]=state.boards[0]?0:1;render(true)});return}
   if(b.type==="pyr"){app.querySelectorAll("[data-pb]").forEach(g=>g.onclick=()=>{const v=g.dataset.pb.split(",").map(Number);state.boards[0]=state.boards[0]&&state.boards[0].join()===v.join()?null:v;render(true)});return}
   if(b.type==="ticks"){
