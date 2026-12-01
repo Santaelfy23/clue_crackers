@@ -4044,12 +4044,12 @@ function sumsView(){const st=state,n=st.qs.length;
 const WORK_NOTE=`<p class="worknote">✏️ No working = no marks for a wrong answer. Write every step.</p>`;
 
 /* ----- 💬 Feedback from Greta: saved on the device and inside the save code ----- */
-const FB_KINDS=[["confusing","🤔 I don't understand the question"],["wrong","❌ I think the answer is wrong"],["explain","😕 The explanation didn't help"],["hard","🥵 Too hard"],["easy","😴 Too easy"],["liked","😀 I liked this one"],["idea","💡 An idea for the game"],["other","✏️ Something else"]];
+const FB_KINDS=[["confusing","🤔 Something was confusing"],["wrong","❌ I think an answer is wrong"],["explain","😕 The explanation didn't help"],["hard","🥵 Too hard"],["easy","😴 Too easy"],["liked","😀 I liked this one"],["idea","💡 An idea for the game"],["other","✏️ Something else"]];
 const fbStrip=h=>String(h||"").replace(/<svg[\s\S]*?<\/svg>/g," [picture] ").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
 function fbPanelHTML(ctx){const sel=state.fbKind||"";
-  return `<div class="fbpanel card"><p class="label">💬 Tell Mum about ${ctx?"this question":"the game"}</p>
-    <div class="fbkinds">${FB_KINDS.filter(k=>ctx||!["wrong","explain","hard","easy"].includes(k[0])).map(([k,t])=>`<button class="btn ${sel===k?"":"ghost"} mini" data-fbk="${k}">${t}</button>`).join("")}</div>
-    <textarea id="fbnote" maxlength="400" placeholder="Tell us more (optional)" aria-label="Your message">${esc(state.fbNote||"")}</textarea>
+  return `<div class="fbpanel card"><p class="label">💬 Feedback for Mum</p>
+    <div class="fbkinds">${FB_KINDS.map(([k,t])=>`<button class="btn ${sel===k?"":"ghost"} mini" data-fbk="${k}">${t}</button>`).join("")}</div>
+    <textarea id="fbnote" maxlength="400" placeholder="Tell us more: which case, which question… (optional)" aria-label="Your message">${esc(state.fbNote||"")}</textarea>
     <div class="row"><button class="btn" id="fbsend" ${sel?"":"disabled"}>Send</button><button class="btn ghost" id="fbcancel">Cancel</button></div></div>`}
 function wireFbPanel(ctxFn){const n=document.getElementById("fbnote");if(!n)return;n.oninput=()=>{state.fbNote=n.value};
   app.querySelectorAll("[data-fbk]").forEach(b=>b.onclick=()=>{state.fbKind=b.dataset.fbk;state.fbNote=n.value;render(true)});
@@ -4105,11 +4105,10 @@ function puzzle(){
     <div class="clues">${p.clues.slice(0,state.shown).map((t,i)=>`<div class="clue"><span class="label">Clue ${i+1}</span><br>${esc(t)}</div>`).join("")}</div>
     ${state.shown<p.clues.length&&!locked?`<div class="row"><button class="btn ghost" id="clue">Need a clue? (${p.clues.length-state.shown} left)</button></div>`:""}
     ${TUT[c.id]?`<p class="hint">Stuck on the method? <button class="linkbtn" id="howto">🦉 Show me how, step by step</button> (your progress in this round is saved).</p>`:""}
-    ${state.fbOpen?fbPanelHTML(true):`<p class="hint"><button class="linkbtn" id="fbopen">💬 Feedback on this question</button>${state.fbThanks?" · Thanks, it's saved for Mum! ✓":""}</p>`}
   </section>`;
   back();
   app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>choose(+b.dataset.i));
-  const fo=document.getElementById("fbopen");if(fo)fo.onclick=()=>{state.fbOpen=true;state.fbThanks=false;render(true)};wireFbPanel(fbPuzzleCtx);
+
   const ck=document.getElementById("chkok"); if(ck) ck.onclick=()=>choose(+state.chk.split(":")[1]);
   app.querySelectorAll("[data-f]").forEach(e=>{const f=()=>{state.fillv=state.fillv||[];state.fillv[+e.dataset.f]=e.value};e.oninput=f;e.onchange=f});
   const fc=document.getElementById("fillchk"); if(fc) fc.onclick=fillCheck;
