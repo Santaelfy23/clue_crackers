@@ -127,6 +127,12 @@ table.ev th{color:var(--muted);font-weight:400;font-size:.9rem}
 .ready-thief{border:2px solid var(--manila)}.evtag{color:var(--manila)}
 .colwork{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--raised);padding:10px;border-radius:8px;overflow-x:auto;line-height:1.35}.worknote{font-size:.85rem;color:var(--muted);margin:4px 0}
 [hidden]{display:none!important}
+.magic{border-collapse:collapse;margin:8px auto}.magic td{width:44px;height:44px;border:2px solid var(--fg);text-align:center;font-size:1.3rem;font-weight:700}
+.sbstrip{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.sbstrip span{font-size:.72rem;border:1px solid var(--line);border-radius:99px;padding:2px 8px;color:var(--muted)}.sbstrip span.on{background:var(--manila);color:var(--manila-ink);border-color:var(--manila);font-weight:700}
+.nextstep{border:2px solid var(--manila);border-radius:10px;padding:10px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.steps4{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.steps4 span{font-size:.75rem;border:1px solid var(--line);border-radius:99px;padding:2px 8px;color:var(--muted)}.steps4 span.on{border-color:var(--ok);color:var(--fg)}
+.cpin{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--fg);font:inherit;margin-top:6px}
+.cptab{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:8px}.cptab th,.cptab td{border:1px solid var(--line);padding:4px 6px;text-align:left}
 .fbkinds{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.fbpanel textarea{width:100%;min-height:70px;box-sizing:border-box;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--fg);padding:8px;font:inherit}.fblist{padding-left:18px}.fblist pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .chap{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:12px}.chap.ready{border:2px solid var(--manila)}.chap.caught .mlist{opacity:.8}
 .chead{display:flex;justify-content:space-between;gap:8px;align-items:center}.chead small{display:block;color:var(--muted)}
@@ -336,6 +342,11 @@ table.lgrid th.ch span{display:block;line-height:1.15}
 .cell{width:100%;min-width:32px;height:36px;border:0;background:var(--raised);font-weight:700;font-size:1rem}
 .cell.bad{color:var(--stamp)} .cell.good{color:var(--ok)}
 td.cnt{font-weight:700;color:var(--manila);min-width:38px}
+.traincta{border:2px solid var(--accent,#c0392b)}
+.tsteps{list-style:none;padding:0;margin:8px 0}.tstep{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.tstep:first-child{border-top:0}
+.tstep .ttick{font-size:1.3em;line-height:1.2}.tstep .tbody{flex:1;min-width:0}.tstep.tdone .tbody>b{opacity:.75}.tstep p{margin:4px 0}
+.ttabs{gap:8px;flex-wrap:wrap}.tev{margin:6px 0;padding-left:20px}.tremember ol{margin:6px 0;padding-left:22px}.tbanner{border:2px solid var(--accent,#c0392b)}
+.cptab input[type=checkbox]{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -2000,8 +2011,18 @@ function opts4(ans,M,fill){const seen=new Set([String(ans)]),use=[];for(const [v
 const PYR_INTRO="Balls are stacked into a triangular pyramid: 1 ball on top, 3 in the next layer, then 6, 10, 15… Each ball sits on 3 balls in the layer below, and its number is the <b>sum of the 3 balls it touches below</b>.";
 function genPyramid(level){level=level||1;
   for(let t=0;t<200;t++){
-    const k=level===1?["top","count","layers","layers"][rnd(4)]:level===2?["twos","sum","tri","two","two"][rnd(5)]:["back","odd","redo","all","backballs","backballs"][rnd(6)];
+    const k=level===1?["two","two","two","tri","top"][rnd(5)]:level===2?["two","two","sq","sq","twos","sum","tri"][rnd(7)]:["back","odd","redo","all","backballs","backballs","sqback","sqback"][rnd(8)];
     let q,ans,M,clues,solve,board=null,fill="Work it out again on paper, step by step.";
+    if(k==="sq"||k==="sqback"){const m=k==="sq"?4+rnd(6):5+rnd(6),lay=[...Array(m)].map((_,i)=>(i+1)**2),tot=lay.reduce((a,b)=>a+b,0),bot=m*m;
+      if(k==="sq"){const opt=(a,b)=>`(a) ${a} layers, (b) ${b} balls`,right=opt(m,tot);
+        q=`<p>Oranges are stacked in a <b>square-based</b> pyramid: 1 on top, then a 2 × 2 square (4), then 3 × 3 (9), 4 × 4 (16), …</p><p>The <b>bottom layer</b> has <b>${bot}</b> oranges.</p><p class="ask">(a) How many layers are there? (b) How many oranges are there <u>altogether</u>?</p>`;
+        const T=[[opt(m,bot),`${bot} is only the bottom layer. Altogether = add every layer.`],[opt(m,tetN(m)),`This pyramid is SQUARE-based: layers are 1, 4, 9, 16…, not 1, 3, 6, 10.`],[opt(m,tot-bot),"You left out the bottom layer."],[opt(m+1,tot+(m+1)**2),`${bot} = ${m} × ${m}, so ${m} layers.`]];
+        const all=shuffle([[right,null],...T.filter(t=>t[0]!==right).slice(0,3)]);ans=null;
+        return {gen:true,kind:"pyr-sq",q,opts:all.map(x=>x[0]),a:all.findIndex(x=>x[1]===null),why:all.map(x=>x[1]),clues:[`The bottom layer is a square: ${bot} = ? × ?`,"The layers are square numbers: 1, 4, 9, 16, 25…",`Altogether = ${lay.join(" + ")}.`],explain:`${bot} = ${m} × ${m}, so ${m} layers; altogether ${tot}.`,solve:[`${bot} = ${m} × ${m}, so the bottom layer is the ${m}th square number: ${m} layers.`,`Altogether: ${lay.join(" + ")} = ${tot}.`,`Check: re-read “altogether”: every layer, not just the bottom ✓.`]}}
+      else{ans=bot;q=`<p>Oranges are stacked in a <b>square-based</b> pyramid (1 on top, then 4, 9, 16, …). There are <b>${tot}</b> oranges altogether.</p><p class="ask">How many oranges are in the bottom layer?</p>`;
+        M=[[tot,"That's all the oranges. Add layers until you reach "+tot+"."],[m,`${m} is the number of layers. The bottom layer is ${m} × ${m}.`],[(m-1)**2,"Keep adding: you stopped one layer too early."],[(m+1)**2,"You added one layer too many."]];
+        clues=["Keep a running total: 1, 5, 14, 30, …","Stop when the running total reaches "+tot+".",`The bottom layer is the last square you added.`];
+        solve=[`Running totals: ${lay.map((_,i)=>lay.slice(0,i+1).reduce((a,b)=>a+b,0)).join(", ")}.`,`${tot} is reached after ${m} layers.`,`Bottom layer = ${m} × ${m} = ${bot}.`]}}
     if(k==="top"){const m=3+rnd(2),base=triBase(m,()=>1),L=pyrLayers(base);ans=L[L.length-1][0][0];if(ans!==3**(m-1))continue;
       q=`<p>${PYR_INTRO}</p><p>This pyramid has <b>${m} layers</b>, and every ball in the bottom layer has the number 1.</p>${pyrPic(base,false)}<p class="ask">What number is on the top ball?</p>`;
       M=[[3*(m-1),`Each layer up is ×3, not +3: 1 → 3 → 9…`],[triN(m),`${triN(m)} is how many balls are in the bottom layer, not the top number.`],[3**(m-2),`Count the layers: there are ${m}, so you multiply by 3 ${m-1} times.`],[3**m,`Only ${m-1} steps up from the bottom to the top.`]];
@@ -2055,7 +2076,7 @@ function genPyramid(level){level=level||1;
       M=[[L[m-1][0][0],"That's only the top ball. “Altogether” means every ball."],[triN(m),"That's the bottom layer only."],[tetN(m),"That's how many BALLS there are, not the total of their numbers."]];
       clues=["Work out the number on each layer's balls first.","Layer total = number of balls × the number on each ball.",`Layers: ${L.map(ly=>`${ly.flat().length} × ${ly[0][0]}`).join(", ")}.`];
       solve=L.map((ly,i)=>`${i===0?"Bottom":i===m-1?"Top":"Layer "+(i+1)}: ${ly.flat().length} ball${ly.flat().length>1?"s":""} × ${ly[0][0]} = ${ly.flat().length*ly[0][0]}.`).concat([`Altogether: ${L.map(ly=>ly.flat().length*ly[0][0]).join(" + ")} = ${ans}.`])}
-    if(k==="layers"||k==="two"){const m=[3,4,6,7,8][rnd(5)],bot=triN(m),tot=tetN(m);let c=0,L=0;while(c<bot){L++;c+=L}if(c!==bot||L!==m)continue;
+    if(k==="layers"||k==="two"){const m=level===1?[4,5,6][rnd(3)]:[6,7,8,9,10][rnd(5)],bot=triN(m),tot=tetN(m);let c=0,L=0;while(c<bot){L++;c+=L}if(c!==bot||L!==m)continue;
       const lay=[...Array(m)].map((_,i)=>triN(i+1)), sumTxt=[...Array(m)].map((_,i)=>i+1).join(" + ");
       if(k==="layers"){ans=m;
         q=`<p>Balls are stacked into a triangular pyramid. Each layer is a triangle: 1 ball on top, then 3, then 6, 10, 15… (the triangular numbers).</p><p>The <b>bottom layer</b> has <b>${bot}</b> balls.</p><p class="ask">How many layers does the pyramid have?</p>`;
@@ -2639,7 +2660,7 @@ function keyHTML(b){
     <div class="keyrow">${b.letters.map(c=>`<label class="keycell"><b>${c.toUpperCase()}</b><input data-key="${c}" inputmode="numeric" maxlength="1" value="${esc(v[c]||"")}" aria-label="digit for ${c}"></label>`).join("")}</div></div>`}
 
 /* ----- The Pattern Lab (SPGS Section B investigations) ----- */
-const PAT_RULES=["Try SMALL cases and LIST them in order.","Spot the PATTERN, then say WHY it works.","Use the EXAMPLES and EARLIER PARTS: they are clues.","Remainders: LOOK INSIDE the product before calculating.","Never leave it blank: writing small cases earns the first marks."];
+const PAT_RULES=["Try SMALL cases and LIST them in order.","Spot the PATTERN, then say WHY it works.","Use the EXAMPLES and EARLIER PARTS: they are clues.","Remainders: LOOK INSIDE the product before calculating.","Never leave it blank: writing small cases earns the first marks.","Big number? Don't list. Use the rule."];
 const PAT_LINE="🔬 Pattern Lab rules: 1) small cases, listed in order · 2) pattern, then WHY · 3) use the examples and earlier parts · 4) remainders: look inside the product · 5) never leave it blank.";
 const ODD_EVEN=["odd × odd = odd","even × anything = even","odd + odd = even","odd + even = odd","even + even = even"];
 function waysDP(n,S){const w=[1];for(let i=1;i<=n;i++)w[i]=S.reduce((t,s)=>t+(i>=s?w[i-s]:0),0);return w}
@@ -2797,6 +2818,8 @@ function patternCardView(){
   <section class="card remember"><p class="label">📌 Remember card · The Pattern Lab</p><h2>Section B investigations</h2>
   <ol class="steps">${PAT_RULES.map(r=>`<li><b>${esc(r)}</b></li>`).join("")}</ol>
   <h3>Odd and even</h3><div class="oddeven">${ODD_EVEN.map(r=>`<span>${esc(r)}</span>`).join("")}</div>
+  <h3>Odd sums</h3><ul><li><b>1 + 3 + 5 + … (n odd numbers) = n²</b>. Example: 1 + 3 + 5 + 7 = 16 = 4².</li><li>The nth odd number is <b>2n − 1</b>. The line with 169 = 13² adds 13 odd numbers and ends with 25.</li><li>Backwards: 1 + 3 + … = 400 → 400 = 20², so 20 numbers, the last is 39.</li><li><b>Odd cubes:</b> line n adds n odd numbers and makes n³. It starts at n² − n + 1: 13 + 15 + 17 + 19 = 64 = 4³.</li><li>Square and cube tables link up: A − B = C and A² − B² = C³ when A = 1 + 2 + … + C.</li></ul>
+  <h3>Remainders</h3><ul><li><b>Look inside the product:</b> O₂₀ = 1 × 3 × 5 × … contains 3 and 5, so ÷ 15 leaves 0.</li><li><b>Add or take away the remainders</b>, not the big numbers. Too big? Take the divisor away. Negative? Add the divisor.</li><li><b>÷ 2, 5 or 10:</b> look at the last digit only.</li><li><b>÷ 3 or 9:</b> add the digits. 4,512 → 4 + 5 + 1 + 2 = 12, a multiple of 3, so it divides by 3.</li><li><b>Factorial sums:</b> from n! onwards every term divides exactly (÷ 5: from 5!), so add only the small ones: 1 + 2 + 6 + 24 = 33 → remainder 3.</li><li><b>What's my number?</b> List both sequences and find the common number. With 3 conditions, start with the biggest divisor.</li><li><b>Clock counting:</b> take away 12s until you're on the clock (12 stays 12).</li></ul>
   <h3>Handy facts</h3><ul><li>Ways with 1s and 2s: 1, 2, 3, 5, 8, 13… (add the two before) because every way starts with a 1 or a 2.</li><li>n! = 1 × 2 × … × n. From 5! onwards, every factorial ends in 0.</li><li>Remainders: look inside the product for the divisor (or its factors) first.</li><li>“Prove” = a REASON (“Every way starts with…”), not just the pattern.</li></ul></section>`;
   document.getElementById("pback").onclick=()=>{state={view:"brief",ci:st.ci,level:unlockedLevel(CASES[st.ci])};render()};
   document.getElementById("pprint").onclick=()=>{try{window.print()}catch(e){}};
@@ -3536,7 +3559,101 @@ CASES[0].gen="genSeating";
 CASES[1].exam=LOGIC_EXAM.concat(LOGIC_SIZE.filter(p=>p.lvl===3)); CASES[2].exam=ARGS_EXAM;
 CASES[1].extra.push(...LOGIC_SIZE.filter(p=>p.lvl===2));
 CASES.push(...NEW_CASES,...MATHS_CASES,...TENSE_CASES,...QUEST_CASES,...DIGIT_CASES,...NUM_CASES,...HEIST_CASES,...HEIST_CASES2,MAP_CASE);
+/* ----- 🎓 Level 3 "exam twins": Section A questions copied from the real SPGS papers, new numbers ----- */
+function sopts(ans,M,fill){const seen=new Set([String(ans)]),use=[];for(const [v,m] of M)if(v!=null&&v!==""&&!seen.has(String(v))&&use.length<3){seen.add(String(v));use.push([String(v),m])}
+  let k=1;while(use.length<3&&k<30){const v=typeof ans==="number"?ans+k*(k%2?1:-1):null;k++;if(v!=null&&v>0&&!seen.has(String(v))){seen.add(String(v));use.push([String(v),fill])}}
+  const all=shuffle([[String(ans),null],...use]);return {opts:all.map(o=>o[0]),a:all.findIndex(o=>o[1]===null),why:all.map(o=>o[1])}}
+function twinPack(kind,q,ans,M,clues,solve,fill){const o=sopts(ans,M,fill||"Work through it again on paper, step by step.");if(o.opts.length<4)return null;
+  return {gen:true,kind:"twin-"+kind,q,...o,clues,explain:solve.join(" "),solve}}
+const PRIMES=[2,3,5,7,11,13,17,19,23];
+function twinShop(){for(let t=0;t<200;t++){const k=["avg","coins","round","share","revfrac","ratio","pct"][rnd(7)];
+  if(k==="avg"){const Q=8+rnd(15),p=5+rnd(15);let d=2+rnd(6);d+=(4-(p+3*Q+d)%4)%4;const T=p+3*Q+d;const A=T/4;
+    return twinPack(k,`<p>The average age of 4 children is <b>${A}</b>. Pip is ${p}. Quinn and Rae are the same age. Sam is ${d} years older than Quinn.</p><p class="ask">How old is Quinn?</p>`,Q,[[Math.round((T-p)/3),`Sam is ${d} older than Quinn: take the ${d} away too.`],[Math.round((T-p+d)/3),`Take the ${d} AWAY (Sam has the extra years).`],[A,"Not everyone is the average age!"],[T-p-d,"That's Quinn, Rae and Sam's share before dividing by 3."]],
+      ["Total = average × number of children.",`Take away Pip's age and Sam's extra ${d}.`,"What's left is shared by 3 equal ages."],[`Total ages: ${A} × 4 = ${T}.`,`Take away Pip (${p}) and Sam's extra ${d}: ${T} − ${p} − ${d} = ${T-p-d}.`,`That's 3 lots of Quinn's age: ${T-p-d} ÷ 3 = ${Q}.`,`Check: ${p} + ${Q} + ${Q} + ${Q+d} = ${T} = 4 × ${A} ✓.`])}
+  if(k==="coins"){const C=[[5,10,20],[2,5,10],[1,2,5],[10,20,50]][rnd(4)],set=C.reduce((a,b)=>a+b,0),n=3+rnd(10),X=set*n;
+    return twinPack(k,`<p>A purse has the same number of ${C.map(c=>c+"p").join(", ")} coins. Altogether there is <b>${pence(X)}</b>.</p><p class="ask">How many coins are there altogether?</p>`,3*n,[[n,`That's how many of EACH coin. There are 3 kinds.`],[Math.round(X/C[2]),"Group one of each coin: one group = "+set+"p."],[2*n,"Count all three kinds."],[Math.round(X/set*2),"Each group has 3 coins."]],
+      [`Make groups of one of each coin: ${C.join(" + ")} = ${set}p.`,`How many groups make ${pence(X)}?`,"Each group has 3 coins."],[`One of each: ${C.join("p + ")}p = ${set}p.`,`${X}p ÷ ${set}p = ${n} groups.`,`Each group has 3 coins: 3 × ${n} = ${3*n} coins.`])}
+  if(k==="round"){const p=[6,8,10,12][rnd(4)],N=20+rnd(60),m=2+rnd(3),need=N*m;if(need%p===0)continue;const packs=Math.ceil(need/p);
+    return twinPack(k,`<p>Pencils come in packs of <b>${p}</b>. ${N} children each need <b>${m}</b> pencils.</p><p class="ask">How many packs must the teacher buy?</p>`,packs,[[Math.floor(need/p),"Round UP: a part-pack still has to be bought whole."],[need,"That's the number of pencils, not packs."],[Math.ceil(N/p),`Each child needs ${m} pencils, not 1.`]],
+      [`Pencils needed: ${N} × ${m}.`,`Divide by ${p} for packs.`,"A remainder means one more pack: round UP."],[`${N} × ${m} = ${need} pencils.`,`${need} ÷ ${p} = ${Math.floor(need/p)} r ${need%p}.`,`The ${need%p} leftover pencils still need a pack: ${packs} packs.`])}
+  if(k==="share"){const f=5+rnd(10),d=10+rnd(40),per=5*(10+rnd(50)),tot=per*d;if(tot%f)continue;const each=tot/f;
+    return twinPack(k,`<p>A minibus costs <b>${pence(per)} per km</b>. ${f} friends travel <b>${d} km</b> and share the cost equally.</p><p class="ask">How much does each friend pay?</p>`,pence(each),[[pence(tot),"That's the whole cost. Now share it."],[pence(Math.round(per/f)),`Work out the whole trip first: ${d} km.`],[pence(each+10),"Check your division."]],
+      ["Cost of the whole trip = price per km × km.",`Share between ${f}.`,"Check: multiply back."],[`${pence(per)} × ${d} = ${pence(tot)}.`,`${pence(tot)} ÷ ${f} = ${pence(each)}.`,`Check: ${pence(each)} × ${f} = ${pence(tot)} ✓.`])}
+  if(k==="revfrac"){const [a,b]=[[4,9],[3,7],[2,5],[5,8],[3,10],[5,12],[7,9]][rnd(7)],u=2+rnd(12),X=a*u,W=b*u;
+    return twinPack(k,`<p>The shaded triangle has an area of <b>${X} cm²</b>. This is <b>${a}/${b}</b> of the area of the large triangle.</p><p class="ask">What is the area of the large triangle?</p>`,W+" cm²",[[Math.round(X*a/b)+" cm²",`${X} is ${a}/${b} of the WHOLE: work backwards.`],[u+" cm²",`That's 1/${b}. The whole is ${b} of those.`],[X+b+" cm²","Find 1/"+b+" first."]],
+      [`${a}/${b} of the whole = ${X}.`,`So 1/${b} = ${X} ÷ ${a}.`,`The whole = ${b} lots of that.`],[`1/${b} of the area = ${X} ÷ ${a} = ${u} cm².`,`Whole = ${u} × ${b} = ${W} cm².`,`Check: ${a}/${b} of ${W} = ${X} ✓.`])}
+  if(k==="ratio"){const [a,b]=[[3,2],[4,3],[5,2],[2,3],[5,3]][rnd(5)],n=4+rnd(12),B=a*n,G=b*n;
+    return twinPack(k,`<p>In a dance there are <b>${a} boys and ${b} girls</b> in every line. ${B} boys take part.</p><p class="ask">How many girls take part?</p>`,G,[[B+b-a,"Not “add the difference”: scale up the whole line."],[B+G,"That's everyone. How many GIRLS?"],[n,"That's the number of lines."]],
+      [`How many lines? ${B} ÷ ${a}.`,`Each line has ${b} girls.`,"Multiply."],[`Lines: ${B} ÷ ${a} = ${n}.`,`Girls: ${n} × ${b} = ${G}.`])}
+  if(k==="pct"){const y=[20,25,40,50,60,80][rnd(6)],x=1+rnd(y-1),p=5*(2+rnd(17)),xp=x/y*100;if(xp%1||xp===p)continue;const win=xp>p?"Ali":"Ben";
+    return twinPack(k,`<p>Ali scored <b>${x} out of ${y}</b> in a test. Ben scored <b>${p}%</b> in the same test.</p><p class="ask">Who did better? (Type Ali or Ben.)</p>`,win,[[win==="Ali"?"Ben":"Ali",`Change Ali's score to a percentage first: ${x}/${y} = ${xp}%.`],["Both the same","Compare percentages: they aren't equal."],["Can't tell","You can tell: change both to percentages."]],
+      [`Change ${x} out of ${y} to a percentage.`,`${x}/${y} = ?/100.`,`Compare with ${p}%.`],[`${x}/${y} = ${xp}/100 = ${xp}%.`,`${xp}% ${xp>p?">":"<"} ${p}%, so ${win} did better.`])}}}
+function twinCodes(){for(let t=0;t<300;t++){const k=["signs","mulmiss","addmiss","same"][rnd(4)];
+  if(k==="signs"){const ops=[["plus",(x,y)=>x+y,"+"],["minus",(x,y)=>x-y,"−"],["times",(x,y)=>x*y,"×"],["divide",(x,y)=>y&&x%y===0?x/y:NaN,"÷"]];const a=2+rnd(20),b=2+rnd(9),c=2+rnd(12);
+    const ev=(o1,o2)=>{const hi=o=>o[2]==="×"||o[2]==="÷";if(hi(o2)&&!hi(o1))return o1[1](a,o2[1](b,c));return o2[1](o1[1](a,b),c)};const i=rnd(4),j=rnd(4),d=ev(ops[i],ops[j]);if(!Number.isInteger(d)||d<0)continue;
+    const sols=[];ops.forEach((o1,ii)=>ops.forEach((o2,jj)=>{const v=ev(o1,o2);if(Math.abs(v-d)<1e-9)sols.push([ii,jj])}));if(sols.length!==1)continue;
+    const nm=`${ops[i][0]}, ${ops[j][0]}`;
+    return twinPack(k,`<p>Put a sign (+, −, × or ÷) in each box to make this true:</p><p style="font-size:1.2rem"><b>${a} ☐ ${b} ☐ ${c} = ${d}</b></p><p class="ask">Type the two signs as words, in order (plus, minus, times, divide), e.g. times, minus.</p>`,nm,[[`${ops[j][0]}, ${ops[i][0]}`,"Check the order: first box, then second box."],[`plus, ${ops[j][0]}`,"Try it: does it really make "+d+"? Remember × and ÷ come before + and −."],[`times, plus`,"Work it out with × and ÷ first."]],
+      ["Try the biggest-effect signs (× and ÷) first.","Remember: × and ÷ are done before + and −.","Check your answer by working it out."],[`${a} ${ops[i][2]} ${b} ${ops[j][2]} ${c}: ${(ops[j][2]==="×"||ops[j][2]==="÷")&&!(ops[i][2]==="×"||ops[i][2]==="÷")?`do ${b} ${ops[j][2]} ${c} = ${ops[j][1](b,c)} first, then ${a} ${ops[i][2]} ${ops[j][1](b,c)}`:`${a} ${ops[i][2]} ${b} = ${ops[i][1](a,b)}, then ${ops[i][1](a,b)} ${ops[j][2]} ${c}`} = ${d}.`,`It's the only pair of signs that works. Signs: ${nm}.`])}
+  if(k==="mulmiss"){const a=101+rnd(800),b=11+rnd(80),p=a*b,B=String(b),P=String(p),i=rnd(2),j=rnd(P.length);const mb=B.slice(0,i)+"□"+B.slice(i+1),mp=P.slice(0,j)+"□"+P.slice(j+1);
+    const sols=[];for(let x=0;x<10;x++)for(let y=0;y<10;y++){const bb=+(B.slice(0,i)+x+B.slice(i+1)),pp=+(P.slice(0,j)+y+P.slice(j+1));if(String(bb).length===2&&a*bb===pp)sols.push([x,y])}if(sols.length!==1)continue;const [x,y]=sols[0];
+    return twinPack(k,`<p>Find the missing digits:</p><p style="font-size:1.2rem"><b>${a} × ${mb} = ${mp}</b></p><p class="ask">Type the two digits in order (the one on the left first), e.g. 4, 1.</p>`,`${x}, ${y}`,[[`${y}, ${x}`,"Check the order: first box, then second box."],[`${x}, ${(y+1)%10}`,"Work out the whole multiplication to check."],[`${(x+1)%10}, ${y}`,"Use the last digits: what times "+String(a).slice(-1)+" ends in "+P.slice(-1)+"?"]],
+      [i===1?`Units digits: ${String(a).slice(-1)} × □ must end in ${P.slice(-1)}${j===P.length-1?" (unknown)":""}.`:`Estimate: how many ${a}s make about ${mp.replace("□","5")}?`,"Try the possible digits.","Check with the column method."],[`${a} × ${B} = ${P}.`,`So the missing digits are ${x} and ${y}.`])}
+  if(k==="addmiss"){const a=100+rnd(900),b=100+rnd(900),s=a+b,A=String(a),Bs=String(b),S=String(s);const i=rnd(3),j=rnd(3);if(i===j)continue;const ma=A.slice(0,i)+"□"+A.slice(i+1),mb=Bs.slice(0,j)+"□"+Bs.slice(j+1);
+    const sols=[];for(let x=0;x<10;x++)for(let y=0;y<10;y++){const aa=+(A.slice(0,i)+x+A.slice(i+1)),bb=+(Bs.slice(0,j)+y+Bs.slice(j+1));if(String(aa).length===3&&String(bb).length===3&&aa+bb===s)sols.push([x,y])}if(sols.length!==1)continue;const [x,y]=sols[0];
+    return twinPack(k,`<p>Find the missing digits:</p><p style="font-size:1.2rem"><b>${ma} + ${mb} = ${S}</b></p><p class="ask">Type the two digits in order, e.g. 4, 7.</p>`,`${x}, ${y}`,[[`${y}, ${x}`,"Check the order."],[`${(x+1)%10}, ${y}`,"Don't forget the carry from the column on the right."],[`${x}, ${(y+9)%10}`,"Add it up again to check."]],
+      ["Work column by column from the right.","Remember any carry.","Check by adding."],[`${A} + ${Bs} = ${S}.`,`So the digits are ${x} and ${y}.`])}
+  if(k==="same"){const a=3+rnd(7),b=3+rnd(7),c=2+rnd(9),L=a*b-c,d=L+5+rnd(30),ans=d-L;
+    return twinPack(k,`<p>Both sides have the same answer:</p><p style="font-size:1.2rem"><b>${a} × ${b} − ${c} = ${d} − ☐</b></p><p class="ask">What number goes in the box?</p>`,ans,[[L,`That's the left side. ${d} − ☐ must EQUAL it.`],[d+L,"Take away, don't add."],[a*b,`Don't forget the − ${c} on the left.`]],
+      ["Work out the left side first.",`${d} − ☐ must equal that.`,"Box = "+d+" − left side."],[`Left: ${a} × ${b} − ${c} = ${a*b} − ${c} = ${L}.`,`${d} − ☐ = ${L}, so ☐ = ${d} − ${L} = ${ans}.`])}}}
+function twinPattern(){for(let t=0;t<300;t++){const k=["primes","mult","sumprod","prod","gaps","dbl","inseq","digits"][rnd(8)];
+  if(k==="primes"){const ps=shuffle(PRIMES.slice(1)).slice(0,3).sort((a,b)=>a-b),n=ps.reduce((a,b)=>a*b,1);if(n>1000)continue;
+    return twinPack(k,`<p class="ask">Write <b>${n}</b> as a product of prime numbers, smallest first (e.g. 3 × 5 × 7).</p>`,ps.join(" × "),[[`${ps[0]} × ${ps[1]*ps[2]}`,`${ps[1]*ps[2]} isn't prime: split it again.`],[`1 × ${ps.join(" × ")}`,"1 is not a prime number."],[`${ps[0]} × ${ps[1]} × ${ps[2]+2}`,"Multiply back to check."]],
+      ["Try dividing by 2, then 3, then 5, 7, 11…","Keep dividing until every factor is prime.","Check by multiplying back."],[`${n} ÷ ${ps[0]} = ${n/ps[0]}.`,`${n/ps[0]} = ${ps[1]} × ${ps[2]}.`,`So ${n} = ${ps.join(" × ")}.`])}
+  if(k==="mult"){const [a,b]=[[3,8],[4,6],[3,7],[4,9],[6,7]][rnd(5)],L=(a*b)%10===0?a*b*1:100+10*rnd(20),d=rnd(10);const lo=L,hi=L+100;const sols=[];for(let x=lo+1;x<hi;x++)if(x%a===0&&x%b===0&&x%10===d)sols.push(x);if(sols.length!==1)continue;
+    return twinPack(k,`<p class="ask">I am a number between ${lo} and ${hi}. I am a multiple of ${a} and of ${b}, and my last digit is ${d}. What number am I?</p>`,sols[0],[[sols[0]+a*b,"Check: is it between "+lo+" and "+hi+"?"],[a*b,"Too small."],[sols[0]+10,`Is it a multiple of ${a} and ${b}?`]],
+      [`Multiples of ${a} AND ${b} are multiples of ${a*b/gcdA(a,b)}.`,`List them between ${lo} and ${hi}.`,`Pick the one ending in ${d}.`],[`Multiples of ${a*b/gcdA(a,b)} between ${lo} and ${hi}: ${[...Array(hi-lo)].map((_,i)=>lo+1+i).filter(x=>x%(a*b/gcdA(a,b))===0).join(", ")}.`,`Only ${sols[0]} ends in ${d}.`])}
+  if(k==="sumprod"){const x=2+rnd(15),y=x+1+rnd(15),S=x+y,P=x*y;
+    return twinPack(k,`<p class="ask">Two whole numbers add up to <b>${S}</b> and multiply to make <b>${P}</b>. What are they? (Smallest first, e.g. 4, 9.)</p>`,`${x}, ${y}`,[[`${x-1}, ${y+1}`,`Check: ${x-1} × ${y+1} = ${(x-1)*(y+1)}, not ${P}.`],[`${x+1}, ${y-1}`,`Check the product: ${(x+1)*(y-1)}.`],[`${y}, ${x}`,"Smallest first."]],
+      [`List pairs that add to ${S}: 1 + ${S-1}, 2 + ${S-2}, …`,"Multiply each pair.",`Stop when you reach ${P}.`],[`Pairs adding to ${S}, multiplied: … ${x} × ${y} = ${P} ✓.`,`So ${x} and ${y}.`])}
+  if(k==="prod"){const x=40+rnd(20),y=40+rnd(20),N=x*y;const sols=[];for(let a=41;a<60;a++)if(N%a===0&&N/a>=a&&N/a>40&&N/a<60)sols.push([a,N/a]);if(sols.length!==1)continue;const [a,b]=sols[0];
+    return twinPack(k,`<p class="ask">Two whole numbers between 40 and 60 multiply to make <b>${fmtN(N)}</b>. What are they? (Smallest first.)</p>`,`${a}, ${b}`,[[`${a-1}, ${b+1}`,"Multiply back to check."],[`${a+2}, ${b-2}`,"Check the last digit of the product."],[`${b}, ${a}`,"Smallest first."]],
+      [`Last digit: what pairs of last digits multiply to end in ${N%10}?`,`Estimate: ${N} is about 50 × 50 = 2,500?`,"Try the candidates."],[`Last digits must give ${N%10}. Try candidates between 40 and 60.`,`${a} × ${b} = ${fmtN(N)} ✓.`])}
+  if(k==="gaps"){const a=2+rnd(10),d=2+rnd(9),n=5,seq=[...Array(n)].map((_,i)=>a+d*i);
+    return twinPack(k,`<p>A sequence of ${n} numbers goes up by the same amount each time. The first number is <b>${a}</b> and the last is <b>${seq[n-1]}</b>.</p><p class="ask">What is the second number?</p>`,seq[1],[[a+Math.round((seq[n-1]-a)/n),`There are ${n-1} jumps between 5 numbers, not ${n}.`],[seq[2],"That's the third number."],[a+(seq[n-1]-a)/2,"That's the middle number."]],
+      [`How far from first to last? ${seq[n-1]} − ${a}.`,`How many equal jumps between ${n} numbers?`,"Add one jump to the first number."],[`Gap: ${seq[n-1]} − ${a} = ${seq[n-1]-a}.`,`${n} numbers have ${n-1} jumps: ${seq[n-1]-a} ÷ ${n-1} = ${d}.`,`Second number: ${a} + ${d} = ${seq[1]}. Sequence: ${seq.join(", ")}.`])}
+  if(k==="dbl"){const a=1+rnd(9),seq=[...Array(6)].map((_,i)=>a*2**i),hide=rnd(2);
+    return twinPack(k,`<p>Each number is double the one before:</p><p style="font-size:1.2rem"><b>☐, ☐, ${seq[2]}, ${seq[3]}, ☐, ${seq[5]}</b></p><p class="ask">What is the ${hide?"first":"fifth"} number?</p>`,hide?seq[0]:seq[4],[[hide?seq[1]:seq[5]/4,"Count the boxes carefully."],[hide?seq[2]-2*a:seq[3]+a,"Double, don't add."],[hide?seq[2]/3:seq[3]*3,"Each step is ×2."]],
+      ["Going right: ×2. Going left: ÷2.",`Start from ${seq[2]} and work outwards.`,"Check every step doubles."],[`Halve back from ${seq[2]}: ${seq[1]}, then ${seq[0]}. Double forward from ${seq[3]}: ${seq[4]}.`,`Sequence: ${seq.join(", ")}.`])}
+  if(k==="inseq"){const s=100+5*rnd(30),d=[12,15,25][rnd(3)],good=s+d*(20+rnd(40)),C=shuffle([good,good+5,good-5,good+10].filter((v,i,ar)=>ar.indexOf(v)===i));
+    return twinPack(k,`<p>A sequence starts ${s}, ${s+d}, ${s+2*d}, … and goes up by ${d} each time.</p><p class="ask">Which of these numbers is in the sequence: ${C.join(", ")}?</p>`,good,C.filter(v=>v!==good).map(v=>[v,`${v} − ${s} = ${v-s}, which is not a multiple of ${d}.`]),
+      [`A number is in the sequence if (number − ${s}) is a multiple of ${d}.`,`Take ${s} away from each one.`,`Which answer divides exactly by ${d}?`],[`${good} − ${s} = ${good-s} = ${d} × ${(good-s)/d}.`,`So ${good} is in the sequence; the others aren't.`])}
+  if(k==="digits"){const Q=[["the smallest whole number whose square has 4 digits",32,"31² = 961 has 3 digits; 32² = 1,024 has 4."],["the largest whole number whose square has 3 digits",31,"31² = 961; 32² = 1,024 has 4 digits."],["the smallest whole number whose square has 3 digits",10,"9² = 81; 10² = 100."],["the largest whole number whose cube has 3 digits",9,"9³ = 729; 10³ = 1,000."],["the smallest whole number whose cube has 4 digits",10,"9³ = 729; 10³ = 1,000."],["the largest whole number whose square is less than 500",22,"22² = 484; 23² = 529."]][rnd(6)];
+    return twinPack(k,`<p class="ask">What is ${Q[0]}?</p>`,Q[1],[[Q[1]+1,"Check the square (or cube) of your answer."],[Q[1]-1,"Check the next number up."],[Q[1]*2,"Estimate first: 30² = 900."]],
+      ["Estimate with round numbers: 10² = 100, 30² = 900.","Test the numbers either side.","Check the number of digits."],[Q[2],`So the answer is ${Q[1]}.`])}}}
+function magicHTML(g,mask,star){return `<table class="magic">${[0,1,2].map(r=>`<tr>${[0,1,2].map(c=>{const i=r*3+c;return `<td>${i===star?"★":mask.includes(i)?g[i]:""}</td>`}).join("")}</tr>`).join("")}</table>`}
+function twinBackwards(){for(let t=0;t<300;t++){const k=["chain","magic"][rnd(2)];
+  if(k==="chain"){const a=[2,3,4][rnd(3)],b=[2,4,6,8].filter(x=>x!==a)[rnd(3)],y=a*(1+rnd(4)),x=y*b/a;if(y<2||y>16)continue;const sq=y*y,d=[2,5,10][rnd(3)];let c=sq%d+d*rnd(3);if(c===0)c=d;if(sq-c<=0)continue;const R=(sq-c)/d;
+    return twinPack(k,`<p class="ask">I think of a number. I multiply it by ${a}, divide by ${b}, square the answer, take away ${c} and divide by ${d}. The answer is ${R}. What was my number?</p>`,x,[[Math.round(((R*d+c)**0.5)),"That's before you undo × "+a+" ÷ "+b+". Keep going back."],[Math.round(((R+c)*d)),"Undo in REVERSE order with the opposite of each step."],[Math.round(Math.sqrt(R*d+c)*a/b),`Undo ÷ ${b} with × ${b}, and × ${a} with ÷ ${a}.`]],
+      ["Start from the answer and go backwards.","Opposites: × ↔ ÷, + ↔ −, square ↔ square root.","Check by going forwards."],[`Start: ${R}. Undo ÷ ${d}: × ${d} = ${R*d}.`,`Undo − ${c}: + ${c} = ${sq}.`,`Undo the square: √${sq} = ${y}.`,`Undo ÷ ${b}: × ${b} = ${y*b}. Undo × ${a}: ÷ ${a} = ${x}.`,`Check: ${x} × ${a} ÷ ${b} = ${y}, ${y}² = ${sq}, − ${c} = ${sq-c}, ÷ ${d} = ${R} ✓.`])}
+  if(k==="magic"){const base=[2,7,6,9,5,1,4,3,8];const rot=g=>[g[6],g[3],g[0],g[7],g[4],g[1],g[8],g[5],g[2]],ref=g=>[g[2],g[1],g[0],g[5],g[4],g[3],g[8],g[7],g[6]];
+    const all=[];let g=base;for(let i=0;i<4;i++){all.push(g);all.push(ref(g));g=rot(g)}const G=all[rnd(8)];const mask=shuffle([0,1,2,3,4,5,6,7,8]).slice(0,3),rest=[0,1,2,3,4,5,6,7,8].filter(i=>!mask.includes(i)),star=rest[rnd(rest.length)];
+    const fits=all.filter(h=>mask.every(i=>h[i]===G[i]));if(new Set(fits.map(h=>h[star])).size!==1)continue;
+    return twinPack(k,`<p>Each number 1 to 9 is used once. Every row, column and diagonal adds up to <b>15</b>.</p>${magicHTML(G,mask,star)}<p class="ask">What number goes in the ★ square?</p>`,G[star],[[10-G[star],"Check the row, column AND diagonals through the ★."],[5,star===4?null:"5 is always in the middle."],[G[star]+1,"Fill in the squares you can find first."]].filter(m=>m[1]),
+      ["The middle square is always 5 (it's on 4 lines).","Find a line with two numbers known: third = 15 − the other two.","Keep going until you reach the ★."],[`Middle = 5. Use lines with two known numbers: third = 15 − the two.`,`The finished square: ${[0,1,2].map(r=>G.slice(r*3,r*3+3).join(" ")).join(" / ")}.`,`So ★ = ${G[star]}.`])}}}
+function twinMap(){for(let t=0;t<300;t++){const T=11+rnd(7),vals=shuffle([...Array(T-1)].map((_,i)=>i+1).filter(v=>2*v!==T));const pairs=[];const used=new Set();for(const v of vals){if(used.has(v)||used.has(T-v))continue;pairs.push([v,T-v]);used.add(v);used.add(T-v);if(pairs.length===3)break}if(pairs.length<3)continue;
+  const k=["corner","maxcorner"][rnd(2)];
+  if(k==="corner"){const top=pairs[0][rnd(2)],front=pairs[1][rnd(2)],side=pairs[2][rnd(2)],hidden=T-top;
+    return twinPack(k,`<p>The opposite faces of a cube add up to <b>${T}</b>. You can see ${top} on top, ${front} at the front and ${side} on the side.</p><p class="ask">What is the sum of the three faces you CAN'T see?</p>`,3*T-top-front-side,[[top+front+side,"That's the faces you CAN see."],[3*T,`That's all six faces. Take away the three you can see.`],[T,"Each hidden face is opposite a visible one: there are three pairs."]],
+      ["Each hidden face is opposite a visible face.",`Opposite faces add to ${T}, so all six faces add to 3 × ${T}.`,"Take away the visible faces."],[`All 6 faces: 3 × ${T} = ${3*T}.`,`Hidden = ${3*T} − (${top} + ${front} + ${side}) = ${3*T-top-front-side}.`,`Or: ${T-top} + ${T-front} + ${T-side} = ${3*T-top-front-side} ✓.`])}
+  if(k==="maxcorner"){const top=pairs[0][rnd(2)],o1=pairs[1],o2=pairs[2],mx=top+Math.max(...o1)+Math.max(...o2);
+    return twinPack(k,`<p>The opposite faces of a cube add up to <b>${T}</b>. The faces are ${pairs.flat().sort((a,b)=>a-b).join(", ")}. The cube shows <b>${top}</b> on top.</p><p class="ask">What is the LARGEST possible sum of the three faces at a top corner?</p>`,mx,[[top+Math.max(...pairs.flat().filter(v=>v!==top)),"Two faces at a corner are never opposite each other."],[top+T,"Opposite faces can't meet at a corner."],[mx-1,"Pick the bigger face from EACH other pair."]],
+      [`${top} is opposite ${T-top}, so ${T-top} can't be at a top corner.`,"The other two faces come one from each remaining pair.","Pick the bigger from each pair."],[`Other pairs: (${o1.join(", ")}) and (${o2.join(", ")}).`,`Biggest: ${top} + ${Math.max(...o1)} + ${Math.max(...o2)} = ${mx}.`])}}}
+
 const GENS={genSeating,genRanking,genLiars,genGrid,genVault,genSafe,genCounting,genTense,genDigits,genCoins,genVenn,genBlocks,genPyramid,genTower,genStation,genCodes,genPattern,genShop,genColumn,genUnits,genBackwards,genTrick,genSpeed,genMap};
+const TWR=f=>()=>{for(let i=0;i<30;i++){const p=f();if(p)return p}return null};
+const TWIN_GEN={genShop:TWR(twinShop),genCodes:TWR(twinCodes),genPattern:TWR(twinPattern),genBackwards:TWR(twinBackwards),genMap:TWR(twinMap)};
+for(const g in TWIN_GEN){if(!GENS[g])continue;const base=GENS[g],tw=TWIN_GEN[g];GENS[g]=l=>{if(l===3&&rnd(100)<40){const p=tw();if(p)return p}return base(l)}}
 const LEVELS=[null,{name:"Trainee",tag:"Level 1"},{name:"Detective",tag:"Level 2"},{name:"Exam level",tag:"Level 3"}];
 const UNLOCK=10;
 
@@ -3676,10 +3793,14 @@ function mergeProg(a,b){const o=Object.assign({},a);
   for(const k in b){const y=b[k];
     if(typeof y==="boolean"){o[k]=!!(o[k]||y);continue}
     if(k==="focus"){o.focus=y;continue}
+    if(k==="train"){o.train=mergeTrain(o.train,y);continue}
     if(k==="focusLog"){const f=Object.assign({},o.focusLog||{});for(const d in y)f[d]=Math.max(f[d]||0,y[d]);o.focusLog=f;continue}
     if(k==="sumsLog"){const f=Object.assign({},o.sumsLog||{});for(const d in y)f[d]=Math.max(f[d]||0,y[d]);o.sumsLog=f;continue}
     if(k==="sprintLog"){const f=Object.assign({},o.sprintLog||{});for(const d in y)f[d]=Math.max(f[d]||0,y[d]);o.sprintLog=f;continue}
     if(k==="tut"){o.tut=Object.assign({},o.tut||{},y);continue}
+    if(k==="mock"&&typeof y==="object"){const a=o.mock||{};o.mock={best:Math.max(a.best||0,y.best||0),n:Math.max(a.n||0,y.n||0),last:y.last!=null?y.last:a.last};continue}
+    if(k==="warrant"){const f=Object.assign({},o.warrant||{});for(const x in y)f[x]=!!(f[x]||y[x]);o.warrant=f;continue}
+    if(k==="closing"){const f=Object.assign({},o.closing||{});for(const x in y){const a=f[x]||{},b=y[x]||{};const la=a.last&&a.last.t||"",lb=b.last&&b.last.t||"";f[x]=Object.assign({},la>=lb?b:a,la>=lb?a:b,{best:Math.max(a.best||0,b.best||0),pass:!!(a.pass||b.pass)})}o.closing=f;continue}
     if(k==="feedback"&&Array.isArray(y)){const seen=new Set((o.feedback||[]).map(f=>f.t+f.k+f.note+(f.q||"")));o.feedback=(o.feedback||[]).concat(y.filter(f=>!seen.has(f.t+f.k+f.note+(f.q||"")))).sort((a,b)=>a.t<b.t?-1:1).slice(-150);continue}
     if(k==="paper"){const f=Object.assign({},o.paper||{});for(const id in y){const a=f[id]||{},b=y[id]||{};f[id]={best:Math.max(a.best||0,b.best||0),of:b.of||a.of,n:Math.max(a.n||0,b.n||0),full:!!(a.full||b.full)}}o.paper=f;continue}
     if(["quickBest","coinCols","colCount"].includes(k)&&typeof y==="number"){o[k]=Math.max(o[k]||0,y);continue}
@@ -3735,7 +3856,7 @@ const L="ABCDE";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function render(stay){
   const y=window.scrollY; setTimeout(()=>window.scrollTo({top:stay?y:0}),0);
-  ({home,brief,puzzle,end:endView,accuse,tutor,examSetup:examSetupView,exam:examView,examEnd:examEndView,trophies:achievementsView,pin:pinView,sprint:sprintView,coinshow:coinShowView,coincard:coinCardView,patterncard:patternCardView,remember:rememberView,quick:quickView,paper:paperView,sums:sumsView,feedback:feedbackView})[state.view]();
+  ({home,brief,puzzle,end:endView,accuse,tutor,examSetup:examSetupView,exam:examView,examEnd:examEndView,trophies:achievementsView,pin:pinView,sprint:sprintView,coinshow:coinShowView,coincard:coinCardView,patterncard:patternCardView,remember:rememberView,quick:quickView,paper:paperView,sums:sumsView,feedback:feedbackView,closing:closingView,chief:chiefView,paperpick:paperPickView,sbcard:sbCardView,train:trainView,trainfinal:trainFinalView,trainchief:trainChiefView})[state.view]();trainBanner();
 }
 function back(){const b=document.getElementById("back");if(b)b.onclick=()=>{state={view:"home"};render()}}
 
@@ -3768,6 +3889,7 @@ function home(){
     <form class="namebox" id="nameform"><input id="pname" maxlength="20" placeholder="Your name" autocomplete="off"><button class="btn" type="submit">Join the squad</button></form></section>`}
   ${run?`<div class="resume"><div><p class="label">Case in progress</p><b>${esc(CASES[run.ci].title)}</b> · ${LEVELS[run.level||1].tag} · puzzle ${run.pi+1} of ${run.round.length} · 🔍 ${run.pts}</div>
     <div class="row"><button class="btn" id="resume">▶ Carry on</button><button class="btn ghost mini" id="drop">Start fresh</button></div></div>`:""}
+  ${trainCardHTML()}
   ${focusOn()?missionBoardHTML():readyHTML()+missionHTML()}
   <button class="exam-cta trophy-cta" id="trophygo"><span class="owl" aria-hidden="true">🏆</span><span><b>My achievements &amp; feedback</b><small>${trophies().filter(t=>t[3]).length} trophies · 🎯 SPGS priorities (${SPGS_TOPICS.filter(topicMastered).length}/15 mastered) · report card · Owl's feedback</small></span></button>
   <button class="exam-cta sprint-cta" id="sprintgo"><span class="owl" aria-hidden="true">⏱️</span><span><b>Time Sprint</b><small>5 time questions in 3 minutes · new set every day${(progress.sprintLog||{})[today()]!==undefined?` · today: ${progress.sprintLog[today()]}/5`:""}${sprintStreak()?` · 🔥 ${sprintStreak()}-day streak`:""}</small></span></button>
@@ -3779,6 +3901,9 @@ function home(){
     <div class="row" id="rrow" hidden><button class="btn mini" id="dorestore">Restore</button><span class="small" id="bmsg"></span></div></div></div>`;
   app.querySelectorAll(".folder").forEach(b=>b.onclick=()=>{const ci=+b.dataset.i;if(caseLocked(CASES[ci])){state={view:"pin",pinFor:ci};render();return}state={view:"brief",ci,level:unlockedLevel(CASES[ci])};render()});
   app.querySelectorAll("[data-fgo]").forEach(b=>b.onclick=()=>focusGo(b.dataset.fgo));
+  document.getElementById("traingo").onclick=()=>{state={view:"train"};render()};
+  app.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>startClosing(+b.dataset.close));
+  app.querySelectorAll("[data-chief]").forEach(b=>b.onclick=()=>{state={view:"chief",mi:+b.dataset.chief};render()});
   app.querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>{const ci=+b.dataset.play;startCase(ci,unlockedLevel(CASES[ci]),false)});
   app.querySelectorAll(".btitle").forEach(b=>b.onclick=()=>{const ci=+b.dataset.i;if(caseLocked(CASES[ci])){state={view:"pin",pinFor:ci};render();return}state={view:"brief",ci,level:unlockedLevel(CASES[ci])};render()});
   document.getElementById("fbhome").onclick=()=>{state.fbOpen=true;state.fbThanks=false;render(true);window.scrollTo(0,0)};
@@ -3816,7 +3941,7 @@ function brief(){
     ${c.id==="pattern"?`<div class="row"><button class="btn ghost mini" id="pcard2">📌 Remember card</button></div>`:""}
     ${REMEMBER[c.id]?`<div class="row"><button class="btn ghost mini" id="rcard">📌 Remember card</button>${c.id==="column"?`<button class="btn ghost mini" id="quickgo">⚡ Quick Fire: 5 sums in 2 minutes${progress.quickBest!=null?` (best ${progress.quickBest}/5)`:""}</button>`:""}</div>`:""}
     ${c.id==="coins"?`<div class="rhyme small-rhyme">${COIN_RHYME.map(l=>`<p>${esc(l)}</p>`).join("")}</div><div class="row"><button class="btn ghost mini" id="ccard2">📌 Remember card</button></div>`:""}
-    ${PAPER_IDS.includes(c.id)?`<button class="tutor-cta paper-cta" id="papergo"><span class="owl" aria-hidden="true">📄</span><span><b>Paper mode: a Section B question</b><small>3–4 parts, (a) → (b) → (c), all written answers, marks per part${(progress.paper||{})[c.id]?` · best ${progress.paper[c.id].best}/${progress.paper[c.id].of}`:""}</small></span></button>`:""}
+    ${PAPER_IDS.includes(c.id)?`<button class="tutor-cta paper-cta" id="papergo"><span class="owl" aria-hidden="true">📄</span><span><b>Paper mode: a Section B question</b><small>${PAPER_SETS[c.id].length>1?PAPER_SETS[c.id].length+" real-style papers · ":""}linked parts (a) → (b) → (c), all written answers, marks per part${(progress.paper||{})[c.id]?` · best ${progress.paper[c.id].best}/${progress.paper[c.id].of}`:""}</small></span></button>`:""}
     ${TUT[c.id]?`<button class="tutor-cta" id="tut"><span class="owl" aria-hidden="true">🦉</span><span><b>Show me how — step by step</b><small>Inspector Owl works through a puzzle with you</small></span></button>`:""}
     <p class="label">The detective's rule — say it out loud</p>
     <div class="rule">${esc(c.rule)}</div>
@@ -3896,7 +4021,7 @@ const examRight=(q,a)=>a==null||a===""?false:typeof a==="string"?ansMatch(a,q.op
 const examShowAns=a=>typeof a==="string"?`you wrote “${esc(a)}”`:"you chose "+L[a];
 
 /* ----- 📄 Paper mode: multi-part questions like SPGS Section B (all typed, marks per part) ----- */
-const PAPER_IDS=["pattern","pyramid","backwards","units"];
+const PAPER_IDS=["pattern","pyramid","backwards","units","column","speed","maproom","station"];
 const fracS=(n,d)=>{const g=gcdN(Math.abs(n),Math.abs(d));n/=g;d/=g;return d===1?String(n):`${n}/${d}`};
 function paperStairs(){const s3=rnd(3)===0,N=s3?7+rnd(3):7+rnd(3),w=[1,1];
   const ways=n=>{const W=[1];for(let i=1;i<=n;i++)W[i]=(W[i-1]||0)+(s3?(i>=3?W[i-3]:0):(i>=2?W[i-2]:0));return W[n]};
@@ -3908,15 +4033,20 @@ function paperStairs(){const s3=rnd(3)===0,N=s3?7+rnd(3):7+rnd(3),w=[1,1];
    parts:[{m:1,q:`(a) How many different ways can Mo climb <b>4 stairs</b>?`,a:String(ways(4)),solve:[`List them in order, sorted by the number of ${big}-steps: ${list4}.`,`That's ${ways(4)} ways.`],clue:`List them in order: no ${big}s first, then one ${big}…`},
     {m:1,q:`(b) How many ways for <b>5 stairs</b>?`,a:String(ways(5)),solve:[`Keep listing, or use (a): ways(5) = ways(4) + ways(${5-big}) = ${ways(4)} + ${ways(5-big)} = ${ways(5)}.`],clue:"Use your answer to (a)."},
     {m:2,q:`(c) Continue the pattern. How many ways for <b>${N} stairs</b>?`,a:String(ways(N)),solve:[`Table: ${seq.map((v,i)=>(i+1)+" → "+v).join(", ")}.`,`Each number = the one before + the one ${big} back.`,`So ${N} stairs: ${ways(N)} ways.`],clue:`Make a table: 1 stair, 2 stairs, 3 stairs… Each number = the one before + the one ${big} places back.`},
-    {m:2,q:`(d) Which sentence <b>explains why</b> the pattern works?`,choice:reasons.map(r=>r[0]),a:reasons.findIndex(r=>r[1]),solve:[`A reason says WHY, not just WHAT happens: think about the FIRST step.`],clue:"Think about Mo's first step. What's left after it?"}]}}
-function paperOdd(){const n=rnd(2)?5:6,O=[1];for(let i=1;i<=7;i++)O[i]=O[i-1]*(2*i-1);const E=k=>{let p=1;for(let i=1;i<=k;i++)p*=2*i;return p};
+    {m:2,q:`(d) Which sentence <b>explains why</b> the pattern works?`,choice:reasons.map(r=>r[0]),a:reasons.findIndex(r=>r[1]),solve:[`A reason says WHY, not just WHAT happens: think about the FIRST step.`],clue:"Think about Mo's first step. What's left after it?"},
+    (()=>{const bn=50+rnd(951),par=k=>{const W=[1];for(let i=1;i<=k;i++)W[i]=((W[i-1]||0)+(i>=big?W[i-big]:0))%2;return W[k]};const OE=k=>par(k)?"O":"E";
+      let per=1;for(;per<20;per++){let ok=true;for(let i=1;i<=30;i++)if(par(i)!==par(i+per)){ok=false;break}if(ok)break}
+      const rr=bn%per,like=rr||per,ans=par(bn)?"odd":"even";
+      return {m:2,q:`(e) Is the number of ways to climb <b>${bn} stairs</b> odd or even? Write odd or even.`,a:ans,solve:[`Write O (odd) or E (even) under your table: ${[...Array(2*per)].map((_,i)=>(i+1)+" → "+OE(i+1)).join(", ")}.`,`The O/E pattern repeats every ${per} stairs (odd + odd = even, odd + even = odd).`,`${bn} ÷ ${per} = ${Math.floor(bn/per)} r ${rr}, so ${bn} stairs is like ${like} stair${like>1?"s":""}: ${OE(like)}.`,`So the number of ways is ${ans}.`]}})()]}}
+function paperOdd(){const bk=50+rnd(951),n=rnd(2)?5:6,O=[1];for(let i=1;i<=7;i++)O[i]=O[i-1]*(2*i-1);const E=k=>{let p=1;for(let i=1;i<=k;i++)p*=2*i;return p};
   const div=[[15,0,"15 = 3 × 5, and 3 and 5 are both in the product"],[21,0,"21 = 3 × 7"],[35,0,"35 = 5 × 7"],[33,0,"33 = 3 × 11"],[2,1,"odd × odd is always odd, so it's 1 more than an even number"],[10,5,"it's odd and contains 5, so it ends in 5"]][rnd(6)];
   const fact=[1,1,2,6,24,120,720,5040,40320,362880,3628800,39916800,479001600];
   return {title:"Odd products",intro:`<p>O<sub>n</sub> means the product of the first n odd numbers. For example, O<sub>4</sub> = 1 × 3 × 5 × 7 = 105.</p>`,
    parts:[{m:1,q:"(a) Work out O<sub>5</sub>.",a:"945",solve:["Use the example: O₅ = O₄ × 9 = 105 × 9 = 945. Don't start again!"],clue:"The 5th odd number is 9. Use O₄."},
     {m:1,q:"(b) Work out O<sub>6</sub>.",a:"10395",solve:["O₆ = O₅ × 11 = 945 × 11 = 10,395."],clue:"Use (a). The 6th odd number is 11."},
     {m:2,q:`(c) What is the remainder when O<sub>20</sub> is divided by ${div[0]}?`,a:String(div[1]),solve:[`Look inside the product before calculating: ${div[2]}.`,`So the remainder is ${div[1]}.`],clue:"Don't multiply it out! Look inside the product."},
-    {m:2,q:`(d) E<sub>${n}</sub> = ${[...Array(n)].map((_,i)=>2*(i+1)).join(" × ")} = ${fmtN(E(n))}. Use O<sub>${n}</sub> to work out ${2*n}! (that's 1 × 2 × 3 × … × ${2*n}).`,a:String(fact[2*n]),solve:[`1 × 2 × … × ${2*n} = (the odd numbers) × (the even numbers) = O${n===5?"₅":"₆"} × E${n===5?"₅":"₆"}.`,`${fmtN(O[n])} × ${fmtN(E(n))} = ${fmtN(fact[2*n])}.`],clue:`Split 1 to ${2*n} into an odd team and an even team.`}]}}
+    {m:2,q:`(d) E<sub>${n}</sub> = ${[...Array(n)].map((_,i)=>2*(i+1)).join(" × ")} = ${fmtN(E(n))}. Use O<sub>${n}</sub> to work out ${2*n}! (that's 1 × 2 × 3 × … × ${2*n}).`,a:String(fact[2*n]),solve:[`1 × 2 × … × ${2*n} = (the odd numbers) × (the even numbers) = O${n===5?"₅":"₆"} × E${n===5?"₅":"₆"}.`,`${fmtN(O[n])} × ${fmtN(E(n))} = ${fmtN(fact[2*n])}.`],clue:`Split 1 to ${2*n} into an odd team and an even team.`},
+    {m:2,q:`(e) What is the last digit of O<sub>${bk}</sub>?`,a:"5",solve:[`Look at your answers: O₄ = 105, O₅ = 945, O₆ = 10,395 all end in 5.`,`From O₃ = 15 onwards, every product contains 5, and odd × odd is always odd.`,`An odd multiple of 5 always ends in 5. So O${String(bk).split("").map(d=>"₀₁₂₃₄₅₆₇₈₉"[d]).join("")} ends in 5.`]}]}}
 function paperPyramid(){const n=5+rnd(4),T=k=>k*(k+1)/2,Tet=k=>k*(k+1)*(k+2)/6,back=4+rnd(4),B=Tet(8)+rnd(60)+20;let most=0;while(Tet(most+1)<=B)most++;
   return {title:"Cannonball pyramids",intro:`<p>Balls are stacked in a triangular pyramid. The top layer has 1 ball, the next 3, then 6, 10, 15, … Each layer is a triangle.</p>`,
    parts:[{m:1,q:`(a) How many balls are in layer ${n} (counting from the top)?`,a:String(T(n)),solve:[`Layers: ${[...Array(n)].map((_,i)=>T(i+1)).join(", ")}.`,`Each layer adds one more than the last: layer ${n} = 1 + 2 + … + ${n} = ${T(n)}.`],clue:"1, 3, 6, 10, … add 2, then 3, then 4…"},
@@ -3932,7 +4062,7 @@ function paperOp(){
        {m:1,q:`(b) Work out ${a2} ◆ ${b2}. Give your answer as a fraction in its simplest form.`,a:fracS(a2*b2,a2+b2),solve:[`${a2} × ${b2} = ${a2*b2}, ${a2} + ${b2} = ${a2+b2}.`,`${a2*b2}/${a2+b2} = ${fracS(a2*b2,a2+b2)}.`],clue:"It doesn't divide exactly: write it as a fraction and simplify."},
        {m:2,q:`(c) ${A} ◆ b = ${k3}. Find b.`,a:String(b3),solve:[`(${A} × b) ÷ (${A} + b) = ${k3}, so ${A}b = ${k3}(${A} + b) = ${k3*A} + ${k3}b.`,`${A}b − ${k3}b = ${k3*A}, so ${A-k3}b = ${k3*A} and b = ${b3}.`,`Check: ${A} × ${b3} = ${A*b3}, ${A} + ${b3} = ${A+b3}, ${A*b3} ÷ ${A+b3} = ${k3} ✓.`],clue:"Multiply both sides by (a + b) first, then collect the b's."},
        {m:2,q:`(d) a ◆ a = ${k4}. Find a.`,a:String(2*k4),solve:[`a ◆ a = (a × a) ÷ (a + a) = a² ÷ 2a = a ÷ 2.`,`a ÷ 2 = ${k4}, so a = ${2*k4}.`,`Check: ${2*k4} ◆ ${2*k4} = ${4*k4*k4} ÷ ${4*k4} = ${k4} ✓.`],clue:"Write a ◆ a with the rule and simplify: a × a over a + a."}]}}
-    else{const a1=2+rnd(9),b1=[1,2,3,4,5].filter(b=>a1%b===0&&b>1);if(!b1.length)continue;const B1=b1[rnd(b1.length)],f1=(a1+B1)/B1;const a2=2+rnd(8),b2=2+rnd(7);if(a2%b2===0)continue;
+    else{const a1=2+rnd(9),b1=[1,2,3,4,5].filter(b=>a1%b===0&&b>1&&b<a1);if(!b1.length)continue;const B1=b1[rnd(b1.length)],f1=(a1+B1)/B1;const a2=2+rnd(8),b2=2+rnd(7);if(a2%b2===0)continue;
       const k=2+rnd(4),b3=1+rnd(6),A=(k-1)*b3;if(A<2)continue;
       return {title:"The ◆ machine",intro:`<p>a ◆ b means <b>(a + b) ÷ b</b>.</p>`,parts:[
        {m:1,q:`(a) Work out ${a1} ◆ ${B1}.`,a:String(f1),solve:[`(${a1} + ${B1}) ÷ ${B1} = ${a1+B1} ÷ ${B1} = ${f1}.`],clue:"Add first, then divide by the SECOND number."},
@@ -3949,29 +4079,330 @@ function paperUnits(){
       {m:1,q:`(b) What fraction of a ${U[2]} is ${pl(n,U[0])}? Give it in its simplest form.`,a:fracS(n,big),solve:[`A ${U[2]} is ${big} ${U[0]}s. ${n}/${big} = ${fracS(n,big)}.`],clue:`Part over whole: both in ${U[0]}s.`},
       {m:2,q:`(c) Write ${vc} ${U[0]}s in ${U[2]}s, ${U[1]}s and ${U[0]}s.`,a:mixed(vc),solve:[`${vc} ÷ ${big} = ${Math.floor(vc/big)} remainder ${vc%big}.`,`${vc%big} ÷ ${a} = ${Math.floor((vc%big)/a)} remainder ${vc%a}.`,`So ${mixed(vc)}.`],clue:"Biggest unit first: how many whole "+U[2]+"s? Then share what's left."},
       {m:2,q:`(d) Add your answers to (a) and (c). Give the total in ${U[2]}s, ${U[1]}s and ${U[0]}s.`,a:mixed(tot),solve:[`(a) + (c) = ${va} + ${vc} = ${tot} ${U[0]}s.`,`${tot} ÷ ${big} = ${Math.floor(tot/big)} remainder ${tot%big}; ${tot%big} ÷ ${a} = ${Math.floor((tot%big)/a)} remainder ${tot%a}.`,`So ${mixed(tot)}.`],clue:"Both answers are in "+U[0]+"s already: add, then share back up."}]}}}
-const PAPER_GEN={pattern:()=>rnd(2)?paperStairs():paperOdd(),pyramid:paperPyramid,backwards:paperOp,units:paperUnits};
-function startPaper(ci){const id=CASES[ci].id,P=PAPER_GEN[id]();P.parts.forEach(p=>{p.tries=0;p.done=false;p.got=0;p.log=[]});state={view:"paper",ci,P,cur:0,msg:""};render()}
+/* ----- 📄 Real-style Section B papers (modelled on the SPGS sample papers; new numbers every time) ----- */
+const T_=n=>n*(n+1)/2;
+function ppMila(){const k=6+rnd(4),N=11+rnd(6),S=[324,400,484,576,625][rnd(5)],r=Math.sqrt(S),n3=4+rnd(3),M=8+rnd(5),C=4+rnd(4),A=T_(C),B=T_(C-1);
+  return {title:"Mila's tables",intro:`<p>Mila adds odd numbers: 1 = 1 = 1², 1 + 3 = 4 = 2², 1 + 3 + 5 = 9 = 3², …</p><p>Then different odd numbers: 1 = 1 = 1³, 3 + 5 = 8 = 2³, 7 + 9 + 11 = 27 = 3³, …</p>`,parts:[
+   {m:1,q:`(a) What is 1 + 3 + 5 + … + ${2*k-1}?`,a:String(k*k),solve:[`There are ${k} odd numbers (the last one is 2 × ${k} − 1 = ${2*k-1}).`,`So the total is ${k}² = ${k*k}.`]},
+   {m:1,q:`(b) The line has ${N*N} at the centre. What is the LAST odd number added on that line?`,a:String(2*N-1),solve:[`${N*N} = ${N}², so the line adds the first ${N} odd numbers.`,`The ${N}th odd number is 2 × ${N} − 1 = ${2*N-1}.`]},
+   {m:1,q:`(c) How many odd numbers do you add together to make ${S}?`,a:String(r),solve:[`${S} = ${r}², so ${r} odd numbers.`]},
+   {m:1,q:`(d) In the cubes table, what is the FIRST number on the line that makes ${n3}³?`,a:String(n3*n3-n3+1),solve:[`Lines: 1 | 3, 5 | 7, 9, 11 | 13, 15, 17, 19 | … Each line starts after the odd numbers already used.`,`Before line ${n3}: 1 + 2 + … + ${n3-1} = ${T_(n3-1)} odd numbers used, so it starts with odd number ${T_(n3-1)+1} in the list, which is ${n3*n3-n3+1}.`]},
+   {m:1,q:`(e) How many numbers are added together on the line that makes ${M**3}?`,a:String(M),solve:[`${M**3} = ${M}³, and line ${M} adds ${M} numbers.`]},
+   {m:2,q:`(f) A − B = C and A² − B² = C³. If C = ${C}, what is A?`,a:String(A),solve:[`Odd numbers up to the end of the ${C}³ line: 1 + 2 + … + ${C} = ${A} of them, so their total is ${A}².`,`Up to the line before: ${B} odd numbers, total ${B}². The difference is the ${C}³ line: ${A}² − ${B}² = ${C**3}.`,`A = ${A}, B = ${B}, C = ${A} − ${B} = ${C} ✓.`]},
+   (()=>{const bm=50+rnd(451),L=2*bm-1;return {m:2,q:`(g) What is 1 + 3 + 5 + … + ${L}?`,a:String(bm*bm),solve:[`How many odd numbers? (${L} + 1) ÷ 2 = ${bm}.`,`The first ${bm} odd numbers add up to ${bm}² = ${bm} × ${bm} = ${fmtN(bm*bm)}.`]}})()]}}
+function ppTilly(){const ck=x=>((x-1)%12+12)%12+1;for(let t=0;t<200;t++){const a=3+rnd(9),b=5+rnd(7),c=6+rnd(6),d=7+rnd(9),e=3+rnd(9),f=4+rnd(8),g=6+rnd(8),h=7+rnd(9);
+   const p=2+rnd(10),q=1+rnd(12);const xs=[];for(let x=1;x<=12;x++)if(ck(p*x)===q)xs.push(x);if(xs.length!==1)continue;let sq1=0;for(let x=1;x<=12;x++)if(ck(x*x)===1)sq1++;
+   return {title:"Tilly's clock",intro:`<p>Tilly counts on a clock: 1, 2, 3, …, 11, 12, then back to 1. So 4 + 9 = 1 and 10 + 5 = 3; 3 × 5 = 3 and 2 × 7 = 2.</p>`,parts:[
+    {m:1,q:`(a) ${a} + ${b} = ?`,a:String(ck(a+b)),solve:[`${a} + ${b} = ${a+b}. ${a+b>12?`Go round the clock: ${a+b} − 12 = ${ck(a+b)}.`:"That's on the clock already."}`]},
+    {m:1,q:`(b) ${c} + ${d} = ?`,a:String(ck(c+d)),solve:[`${c} + ${d} = ${c+d}; take away 12s until you're on the clock: ${ck(c+d)}.`]},
+    {m:1,q:`(c) ${e} × ${f} = ?`,a:String(ck(e*f)),solve:[`${e} × ${f} = ${e*f}. ${e*f} = ${Math.floor((e*f-1)/12)} × 12 + ${ck(e*f)}, so ${ck(e*f)}.`]},
+    {m:1,q:`(d) ${g} × ${h} = ?`,a:String(ck(g*h)),solve:[`${g} × ${h} = ${g*h} = ${Math.floor((g*h-1)/12)} × 12 + ${ck(g*h)}, so ${ck(g*h)}.`]},
+    {m:2,q:`(e) Find the number x (from 1 to 12) so that ${p} × x = ${q}.`,a:String(xs[0]),solve:[`Try each x: ${p} × ${xs[0]} = ${p*xs[0]}, which is ${q} on the clock.`,`No other x from 1 to 12 works.`]},
+    {m:2,q:"(f) How many numbers from 1 to 12 have a square equal to 1 on Tilly's clock?",a:String(sq1),solve:["Square each: 1² = 1, 5² = 25 → 1, 7² = 49 → 1, 11² = 121 → 1; the others don't give 1.","So 4 numbers (1, 5, 7 and 11). That's why n² = m² can happen with n ≠ m, for example 5 and 7."]},
+    (()=>{const N=50+rnd(951),r=N%12;return {m:2,q:`(g) Tilly starts at 1 and keeps counting round the clock: 1, 2, …, 12, 1, 2, … What number does she say on her ${N}th count?`,a:String(ck(N)),solve:[`Every 12 counts she is back at 12.`,`${N} ÷ 12 = ${Math.floor(N/12)} r ${r}.`,r===0?`No remainder: she has just said 12.`:`Remainder ${r}: she says ${r}.`]}})()]}}}
+function ppWMN(){for(let t=0;t<400;t++){const [a,b]=[[3,5],[3,4],[4,5],[3,7],[4,7],[5,6]][rnd(6)],ra=rnd(a),rb=rnd(b),lo=20+rnd(20),hi=lo+a*b-1;const s1=[];for(let x=lo+1;x<hi;x++)if(x%a===ra&&x%b===rb)s1.push(x);if(s1.length!==1)continue;
+   const [c,d,e]=[[5,7,11],[4,7,9],[3,8,11],[5,6,7],[4,9,11]][rnd(5)],rc=1+rnd(c-1),rd=1+rnd(d-1),re=1+rnd(e-1),L=200+10*rnd(30),H=L+50;const s2=[];for(let x=L+1;x<H;x++)if(x%c===rc&&x%d===rd&&x%e===re)s2.push(x);if(s2.length!==1)continue;
+   return {title:"What's my number?",intro:`<p>Example: when it is divided by 3 it leaves remainder 2, and divided by 5 it leaves remainder 4. List both sequences: 2, 5, 8, 11, <b>14</b>, … and 4, 9, <b>14</b>, 19, … The common numbers are 14, 29, 44, …</p>`,parts:[
+    {m:2,q:`(a) A box holds more than ${lo} but fewer than ${hi} sweets. Counted in ${a}s there ${ra===1?"is 1":"are "+ra} left over; counted in ${b}s there ${rb===1?"is 1":"are "+rb} left over. How many sweets?`,a:String(s1[0]),solve:[`Remainder ${ra} when ÷ ${a}: ${[...Array(8)].map((_,i)=>ra+a*i).filter(v=>v>0).slice(0,8).join(", ")}, …`,`Remainder ${rb} when ÷ ${b}: ${[...Array(8)].map((_,i)=>rb+b*i).filter(v=>v>0).slice(0,8).join(", ")}, …`,`Common numbers repeat every ${a*b}. The one between ${lo} and ${hi} is ${s1[0]}.`]},
+    {m:3,q:`(b) Between ${L} and ${H} people are at a concert. In groups of ${c}, ${rc} are left over; in groups of ${d}, ${rd} are left over; in groups of ${e}, ${re} are left over. How many people?`,a:String(s2[0]),solve:[`Start with the BIGGEST divisor: numbers between ${L} and ${H} that leave ${re} when ÷ ${e}: ${[...Array(H)].map((_,x)=>x).filter(x=>x>L&&x<H&&x%e===re).join(", ")}.`,`Keep the ones that leave ${rd} when ÷ ${d}, then ${rc} when ÷ ${c}.`,`Only ${s2[0]} works. Check: ${s2[0]} ÷ ${c} r ${s2[0]%c}, ÷ ${d} r ${s2[0]%d}, ÷ ${e} r ${s2[0]%e} ✓.`]}]}}}
+function ppRemCols(){const d=[7,8,9,11][rnd(4)],x1=20+rnd(60),A=100000+rnd(899999),B=100000+rnd(899999),ra=A%d,rb=B%d,big=Math.max(A,B),sml=Math.min(A,B),rbg=big%d,rsm=sml%d;
+  return {title:"Remainder columns",intro:`<p>For example, 35 ÷ 8 = 4 r 3. You are told that <b>${fmtN(A)} ÷ ${d}</b> leaves remainder <b>${ra}</b> and <b>${fmtN(B)} ÷ ${d}</b> leaves remainder <b>${rb}</b>.</p>`,parts:[
+   {m:1,q:`(a) Work out ${x1} ÷ ${d}. Write it as “answer r remainder”.`,a:`${Math.floor(x1/d)} r ${x1%d}`,solve:[`${Math.floor(x1/d)} × ${d} = ${Math.floor(x1/d)*d}, and ${x1} − ${Math.floor(x1/d)*d} = ${x1%d}.`,`So ${Math.floor(x1/d)} r ${x1%d}.`]},
+   {m:1,q:`(b) What is the remainder when ${x1+d} is divided by ${d}?`,a:String((x1+d)%d),solve:[`Adding ${d} adds one more lot of ${d}: the remainder stays ${x1%d}.`]},
+   {m:2,q:`(c) Without dividing, what is the remainder when ${fmtN(A)} + ${fmtN(B)} is divided by ${d}?`,a:String((ra+rb)%d),solve:[`Add the remainders: ${ra} + ${rb} = ${ra+rb}.`,ra+rb>=d?`${ra+rb} is ${d} or more, so take ${d} away: ${(ra+rb)%d}.`:`That's less than ${d}, so the remainder is ${ra+rb}.`]},
+   {m:2,q:`(d) Without dividing, what is the remainder when ${fmtN(big)} − ${fmtN(sml)} is divided by ${d}?`,a:String(((rbg-rsm)%d+d)%d),solve:[`Take the remainders away: ${rbg} − ${rsm} = ${rbg-rsm}.`,rbg-rsm<0?`Negative, so add ${d}: ${rbg-rsm+d}.`:`So the remainder is ${rbg-rsm}.`]}]}}
+function ppDivSums(){const nums=()=>100+rnd(9900);const a=nums(),b=nums(),tf=(a+b)%3===0;const c=nums(),e=nums(),f=nums();const m=[3,5,7,9][rnd(4)],n=50+rnd(51);let fs=0,fk=1;for(let k=1;k<=n;k++){fk=fk*k%m;fs=(fs+fk)%m}
+  const ds=v=>String(v).split("").reduce((s,x)=>s+ +x,0);
+  return {title:"Divisible sums",intro:"<p>A number is divisible by 3 when its digits add up to a multiple of 3. A number's remainder when ÷ 5 depends only on its last digit.</p>",parts:[
+   {m:1,q:`(a) Is ${a} + ${b} divisible by 3? Write yes or no.`,a:tf?"yes":"no",solve:[`Digit sums: ${ds(a)} and ${ds(b)}. Add them: ${ds(a)+ds(b)}.`,`${ds(a)+ds(b)} ${tf?"IS":"is NOT"} a multiple of 3, so ${tf?"yes":"no"}.`]},
+   {m:1,q:`(b) What is the remainder when ${c} is divided by 5?`,a:String(c%5),solve:[`Look at the last digit: ${c%10}. ${c%10} ÷ 5 leaves ${c%5}.`]},
+   {m:2,q:`(c) What is the remainder when ${c} + ${e} + ${f} is divided by 5?`,a:String((c+e+f)%5),solve:[`Remainders ÷ 5: ${c%5}, ${e%5}, ${f%5}. Add them: ${c%5+e%5+f%5}.`,`${c%5+e%5+f%5} ÷ 5 leaves ${(c+e+f)%5}.`]},
+   {m:2,q:`(d) n! means 1 × 2 × … × n. What is the remainder when 1! + 2! + … + ${n}! is divided by ${m}?`,a:String(fs%m),solve:[`From ${m===9?6:m}! onwards every factorial contains ${m===9?"3 × 6 = 18 (a multiple of 9)":m}, so it leaves remainder 0.`,`Only the small ones matter: ${[...Array(m===9?5:m-1)].map((_,i)=>{let p=1;for(let k=1;k<=i+1;k++)p*=k;return p}).join(" + ")} = ${[...Array(m===9?5:m-1)].reduce((s,_,i)=>{let p=1;for(let k=1;k<=i+1;k++)p*=k;return s+p},0)}.`,`That leaves remainder ${fs%m} when ÷ ${m}.`]}]}}
+function ppGrid(){for(let t=0;t<100;t++){const w=[6,7,8,9][rnd(4)],r1=6+rnd(6),X=w*(9+rnd(8)),R=10+rnd(8),C=2+rnd(w-2),N=300+rnd(300);const rowN=Math.ceil(N/w),colN=N-(rowN-1)*w;
+   const opts=shuffle([`They are all multiples of ${w}`,`They are all even numbers`,`They go up by 1 each time`,`They are all odd numbers`]);
+   return {title:"The number grid",intro:`<p>The counting numbers are written in rows of <b>${w}</b>: row 1 is 1 to ${w}, row 2 is ${w+1} to ${2*w}, and so on. There are many rows.</p>`,parts:[
+    {m:1,q:`(a) What do you notice about the numbers in column ${w}?`,choice:opts,a:opts.indexOf(`They are all multiples of ${w}`),solve:[`Column ${w} is ${w}, ${2*w}, ${3*w}, … the ${w} times table.`]},
+    {m:1,q:`(b) What is the last number in row ${r1}?`,a:String(w*r1),solve:[`The last number in each row is a multiple of ${w}: ${r1} × ${w} = ${w*r1}.`]},
+    {m:1,q:"(c) What is the last number in row 100?",a:String(100*w),solve:[`100 × ${w} = ${100*w}.`]},
+    {m:1,q:`(d) ${X} is the last number in which row?`,a:String(X/w),solve:[`${X} ÷ ${w} = ${X/w}.`]},
+    {m:1,q:`(e) What is the number in row ${R}, column ${C}?`,a:String((R-1)*w+C),solve:[`Row ${R-1} ends with ${(R-1)*w}. Then count ${C} along: ${(R-1)*w} + ${C} = ${(R-1)*w+C}.`]},
+    {m:2,q:`(f) Which row and column contain ${N}? Write row, then column (for example 58, 1).`,a:`${rowN}, ${colN}`,solve:[`${N} ÷ ${w} = ${Math.floor(N/w)} r ${N%w}.`,N%w===0?`It divides exactly, so it's the LAST number in row ${rowN}: column ${w}.`:`So it's ${N%w} into the next row: row ${rowN}, column ${colN}.`]}]}}}
+function ppNOE(){const k=[6,8,10][rnd(3)],M2=[20,30,40,50][rnd(4)],TM=M2*(M2+1)/2,o=5+rnd(4),e=4+rnd(4),m=13+rnd(12),h=3+rnd(5),n=100+20*rnd(11),Nn=n*(n+1)/2;
+  return {title:"N, O and E",intro:`<p><b>N</b>(n) means add up the first n counting numbers: N(5) = 1 + 2 + 3 + 4 + 5 = 15. <b>O</b>(n) means add up the first n odd numbers: O(3) = 1 + 3 + 5 = 9. <b>E</b>(n) means add up the first n even numbers: E(4) = 2 + 4 + 6 + 8 = 20.</p>`,parts:[
+   {m:1,q:`(a) Work out N(${k}).`,a:String(T_(k)),solve:[`${[...Array(k)].map((_,i)=>i+1).join(" + ")} = ${T_(k)}.`,`Shortcut: pair the ends: 1 + ${k} = ${k+1}, 2 + ${k-1} = ${k+1}, … There are ${k} ÷ 2 = ${k/2} pairs, so ${k/2} × ${k+1} = ${T_(k)}.`]},
+   {m:2,q:`(b) Work out N(${M2}).`,a:String(TM),solve:[`Pair the ends: 1 + ${M2} = ${M2+1}, 2 + ${M2-1} = ${M2+1}, …`,`There are ${M2} ÷ 2 = ${M2/2} pairs.`,`${M2} ÷ 2 × ${M2+1} = ${M2/2} × ${M2+1} = ${fmtN(TM)}.`],clue:"Pair the ends, count the pairs."},
+   {m:1,q:`(c) Work out O(${o}).`,a:String(o*o),solve:[`${[...Array(o)].map((_,i)=>2*i+1).join(" + ")} = ${o*o} (= ${o}²).`]},
+   {m:1,q:`(d) Work out E(${e}).`,a:String(e*(e+1)),solve:[`${[...Array(e)].map((_,i)=>2*i+2).join(" + ")} = ${e*(e+1)}.`]},
+   {m:1,q:`(e) Use the square pattern to find O(${m}).`,a:String(m*m),solve:[`The first n odd numbers add to n²: O(${m}) = ${m}² = ${m*m}.`]},
+   {m:1,q:`(f) N(${2*h}) = O(${h}) + E(?). What number goes in the brackets?`,a:String(h),solve:[`1 to ${2*h} splits into the ${h} odd numbers and the ${h} even numbers.`,`So N(${2*h}) = O(${h}) + E(${h}).`]},
+   {m:2,q:`(g) You are told that N(${n}) = ${fmtN(Nn)}. Use this to find E(${n}).`,a:String(2*Nn),solve:[`Each even number is double a counting number: 2 + 4 + … + ${2*n} = 2 × (1 + 2 + … + ${n}).`,`E(${n}) = 2 × ${fmtN(Nn)} = ${fmtN(2*Nn)}.`]}]}}
+function ppMatches(){const S=[["squares",4,3],["triangles",3,2],["hexagons",6,5]][rnd(3)],[nm,first,inc]=S,mt=k=>first+inc*(k-1),big=20+rnd(30),M=mt(30+rnd(40)),K=(M-first)/inc+1,c5=5+rnd(3);
+  return {title:"Matchsticks",intro:`<p>Claire makes a row of ${nm} with matches. 1 ${nm.slice(0,-1)} needs ${first} matches; 2 ${nm} need ${mt(2)}; 3 need ${mt(3)}.</p>`,parts:[
+   {m:1,q:`(a) How many matches for ${c5} ${nm}?`,a:String(mt(c5)),solve:[`Each new ${nm.slice(0,-1)} adds ${inc} matches: ${[...Array(c5)].map((_,i)=>mt(i+1)).join(", ")}.`]},
+   {m:2,q:"(b) Write the rule: matches = ? × (number of "+nm+") + ?  (for example 5n + 2)",a:`${inc}n + ${first-inc}`,solve:[`It goes up by ${inc} each time, so ${inc}n.`,`For 1 ${nm.slice(0,-1)}: ${inc} × 1 + ? = ${first}, so ? = ${first-inc}. Rule: ${inc}n + ${first-inc}.`]},
+   {m:1,q:`(c) How many matches for ${big} ${nm}?`,a:String(mt(big)),solve:[`${inc} × ${big} + ${first-inc} = ${mt(big)}.`]},
+   {m:2,q:`(d) She used ${M} matches. How many ${nm} did she make?`,a:String(K),solve:[`Work backwards: ${M} − ${first-inc} = ${M-first+inc}, then ÷ ${inc} = ${K}.`,`Check: ${inc} × ${K} + ${first-inc} = ${M} ✓.`]}]}}
+function ppEliza(){const k=4+rnd(2),a=2**k,b=13+rnd(30),rows=[...Array(k+1)].map((_,i)=>[a/2**i,b*2**i]);const j=3+rnd(k-3);const t=3+rnd(1),a3=3**t,b3=11+rnd(30);const D=2**(2+rnd(2))*(1+rnd(2)*2),Q=11+rnd(30),X=D*Q;
+  const opts=shuffle(["Halve the first number and double the second: the answer stays the same","Halve both numbers each time","Take 16 away from the first and add 37 to the second","Double the first number and halve the second"]);
+  return {title:"Eliza's method",intro:`<p>Eliza works out ${a} × ${b} like this: ${rows.slice(0,3).map(r=>r.join(" × ")).join(", ")}, …</p>`,parts:[
+   {m:1,q:`(a) What goes in the gap: ${rows[j][0]} × ?`,a:String(rows[j][1]),solve:[`Keep doubling the second number: ${rows.slice(0,j+1).map(r=>r[1]).join(", ")}.`]},
+   {m:1,q:"(b) How is the pattern made?",choice:opts,a:opts.indexOf("Halve the first number and double the second: the answer stays the same"),solve:["Halving one number and doubling the other keeps the product the same."]},
+   {m:1,q:`(c) What is ${a} × ${b}? (The last line is 1 × ?)`,a:String(a*b),solve:[`Keep going to 1 × ${a*b}. So ${a} × ${b} = ${a*b}.`]},
+   {m:2,q:`(d) Use a similar method (÷ 3 and × 3) to work out ${a3} × ${b3}.`,a:String(a3*b3),solve:[[...Array(t+1)].map((_,i)=>`${a3/3**i} × ${b3*3**i}`).join(" → ")+".",`So ${a3} × ${b3} = ${a3*b3}.`]},
+   {m:2,q:`(e) Adapt the method to work out ${X} ÷ ${D}.`,a:String(Q),solve:[`For division, halve BOTH numbers: the answer stays the same.`,(()=>{let x=X,d=D,s=[`${x} ÷ ${d}`];while(d%2===0){x/=2;d/=2;s.push(`${x} ÷ ${d}`)}if(d>1){x/=d;s.push(`${x} ÷ 1`);d=1}return s.join(" → ")})()+".",`So ${X} ÷ ${D} = ${Q}.`]}]}}
+function ppSprinter(){for(let t=0;t<100;t++){const s=[8,9,10,11,12][rnd(5)],tm=10,d=s*tm,v=4*(3+rnd(9)),mph=9*(10+rnd(20)),ms=mph*4/9;
+   const opts=shuffle(["Multiply by 4 and divide by 9","Multiply by 9 and divide by 4","Divide by 4 and divide by 9","Multiply by 4 and multiply by 9"]);
+   return {title:"The sprinter",intro:`<p>To change metres per second into miles per hour, <b>multiply by 9 and divide by 4</b>.</p>`,parts:[
+    {m:1,q:`(a) A sprinter runs ${d} m in ${tm} seconds. What is her speed in metres per second?`,a:String(s),solve:[`${d} ÷ ${tm} = ${s} m/s.`]},
+    {m:1,q:`(b) A car travels at ${v} m/s. What is that in miles per hour?`,a:String(v*9/4),solve:[`${v} × 9 = ${v*9}, ÷ 4 = ${v*9/4} mph.`]},
+    {m:1,q:"(c) How do you change miles per hour into metres per second?",choice:opts,a:opts.indexOf("Multiply by 4 and divide by 9"),solve:["Do the opposite steps in reverse: × 4 then ÷ 9."]},
+    {m:2,q:`(d) A leaf blower blows at ${mph} miles per hour. What is that in metres per second?`,a:String(ms),solve:[`${mph} × 4 = ${mph*4}, then ÷ 9 = ${ms} m/s.`,`Check: ${ms} × 9 ÷ 4 = ${mph} ✓.`]}]}}}
+const RN_POS={A:[20,80],B:[90,20],C:[90,140],D:[175,20],E:[175,140],F:[240,80],G:[320,20],H:[320,140]};
+const RN_EDGES=[["A","B"],["A","C"],["B","C"],["B","D"],["C","E"],["D","E"],["B","E"],["D","F"],["E","F"],["F","G"],["F","H"],["D","G"],["E","H"],["G","H"]];
+function rnSVG(E){return `<svg viewBox="0 0 340 160" style="max-width:440px;display:block;margin:6px auto" role="img" aria-label="Road network">${E.map(([a,b,w])=>{const [x1,y1]=RN_POS[a],[x2,y2]=RN_POS[b],mx=(x1+x2)/2,my=(y1+y2)/2;return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--muted)" stroke-width="2"/><rect x="${mx-10}" y="${my-9}" width="20" height="16" rx="4" fill="var(--desk)" stroke="var(--line)"/><text x="${mx}" y="${my+3}" font-size="10" text-anchor="middle" fill="var(--fg)">${w}</text>`}).join("")}${Object.entries(RN_POS).map(([k,[x,y]])=>`<circle cx="${x}" cy="${y}" r="11" fill="var(--raised)" stroke="var(--fg)"/><text x="${x}" y="${y+4}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--fg)">${k}</text>`).join("")}</svg>`}
+function rnShort(E,s,t){const adj={};E.forEach(([a,b,w])=>{(adj[a]=adj[a]||[]).push([b,w]);(adj[b]=adj[b]||[]).push([a,w])});let best=null,bp=null,cnt=0;
+  (function go(n,p,d){if(best!==null&&d>best)return;if(n===t){if(best===null||d<best){best=d;bp=p;cnt=1}else if(d===best)cnt++;return}for(const [m,w] of adj[n]||[])if(!p.includes(m))go(m,[...p,m],d+w)})(s,[s],0);return {d:best,p:bp,cnt}}
+function ppRoads(){for(let t=0;t<200;t++){const E=RN_EDGES.map(([a,b])=>[a,b,2+rnd(8)]);const pairs=shuffle([["A","F"],["B","H"],["A","H"],["C","G"],["A","G"],["C","H"]]).slice(0,3);const R=pairs.map(([s,e])=>rnShort(E,s,e));if(R.some(r=>r.cnt!==1))continue;
+   return {title:"Road network",intro:`<p>The map shows roads between villages A to H, with distances in miles.</p>${rnSVG(E)}`,parts:pairs.map(([s,e],i)=>({m:2,q:`(${"abc"[i]}) What is the length of the shortest route from ${s} to ${e}?`,a:String(R[i].d),solve:[`List routes in an organised way from ${s} (each road out of ${s}, then each choice).`,`Shortest: ${R[i].p.join("–")} = ${R[i].d} miles.`]}))}}}
+function ppAngles(){const kind=rnd(3),pts=kind===0?6:kind===1?5:6,sum=kind===1?180:360;let ang=[],left=0;for(let g=0;g<100;g++){ang=[];left=sum;for(let i=0;i<pts-1;i++){const x=Math.round(sum/pts)-10+rnd(21);ang.push(x);left-=x}if(left>=15&&left<=Math.round(sum/pts)+30)break}
+  const opts=shuffle(["Draw a line through the top corner parallel to the base. The two base angles appear again at the top as Z-angles, and the three angles at the top make a straight line, 180°","The three angles of a triangle always look about the same size, 60° each","If you measure them with a protractor they add up to 180°","A triangle has 3 sides and 180 ÷ 3 = 60"]);
+  const shape=kind===1?"a five-pointed star (its points make a star around a pentagon)":"two triangles overlapping to make a six-pointed star";
+  return {title:"Angles",intro:`<p>Angles that make a Z-shape between parallel lines are equal.</p>`,parts:[
+   {m:2,q:"(a) Which reasoning explains why the angles in a triangle add up to 180°?",choice:opts,a:opts.indexOf(opts.find(o=>o.startsWith("Draw a line"))),solve:["Z-angles are equal, and angles on a straight line add up to 180°."]},
+   {m:2,q:`(b) The picture is ${shape}. What is the sum of the ${pts} angles at the points?`,a:String(sum),solve:kind===1?["The five point angles of a star add up to 180° (each point's angle plus the inner pentagon's angles work out to one triangle's worth)."]:["The six points are the corners of the two triangles: 180° + 180° = 360°."]},
+   {m:2,q:`(c) ${pts-1} of the point angles are ${ang.join("°, ")}°. What is the last one?`,a:String(left),solve:[`${sum} − (${ang.join(" + ")}) = ${sum} − ${sum-left} = ${left}°.`]}]}}
+function ppCube(){for(let t=0;t<200;t++){const T=11+rnd(7),vals=shuffle([...Array(T-1)].map((_,i)=>i+1).filter(v=>2*v!==T)).slice(0,6);const pairs=[];const used=new Set();for(const v of vals){if(used.has(v)||used.has(T-v))continue;pairs.push([v,T-v]);used.add(v);used.add(T-v);if(pairs.length===3)break}if(pairs.length<3)continue;
+   const pick=()=>pairs.map(p=>p[rnd(2)]);const v1=pick(),s1=v1.reduce((a,b)=>a+b,0);const top=pairs[0][rnd(2)],left=pairs[1][rnd(2)],S=top+left+pairs[2][rnd(2)],need=S-top-left;
+   const t2=pairs[1][rnd(2)],others=[pairs[0],pairs[2]],sums=[...new Set([0,1].flatMap(i=>[0,1].map(j=>t2+others[0][i]+others[1][j])))].sort((a,b)=>a-b);if(sums.length!==4)continue;
+   return {title:"Cube corners",intro:`<p>The opposite faces of a cube add up to <b>${T}</b>. The faces are ${pairs.flat().sort((a,b)=>a-b).join(", ")}. At a corner, three faces meet (never two opposite faces).</p>`,parts:[
+    {m:1,q:`(a) The three faces at a corner show ${v1.join(", ")}. What is their sum?`,a:String(s1),solve:[`${v1.join(" + ")} = ${s1}.`]},
+    {m:2,q:`(b) The top is ${top} and the left face is ${left}. The three faces at the corner add up to ${S}. What is the third face?`,a:String(need),solve:[`${S} − ${top} − ${left} = ${need}.`,`Check: ${need} is not opposite ${top} (${T-top}) or ${left} (${T-left}) ✓.`]},
+    {m:3,q:`(c) The cube is rolled so ${t2} is on top. Write ALL the possible sums of the three faces at a corner, smallest first.`,a:sums.join(", "),solve:[`${t2} is opposite ${T-t2}, so the other two faces come one from each other pair: (${others[0].join(" or ")}) and (${others[1].join(" or ")}).`,`Sums: ${[0,1].flatMap(i=>[0,1].map(j=>`${t2} + ${others[0][i]} + ${others[1][j]} = ${t2+others[0][i]+others[1][j]}`)).join("; ")}.`,`So ${sums.join(", ")}.`]}]}}}
+function ppSeq(){const s=[2,3,4,5][rnd(4)],r=4,terms=[...Array(6)].map((_,i)=>s*r**i);const last=new Set(terms.slice(1).map(v=>v%10));
+  const good=s*r**(5+rnd(2));
+  const okD=[...last].sort().join(" or ");
+  const lst=shuffle([String(good),String(good*4),String(good+1)]);const wrong=String(good+1);
+  const reasons=shuffle([`Every term after the first is a multiple of ${s*4} and ends in ${okD}`,"It is too big to be in the sequence","Every term must be odd","It has too many digits"]);
+  const [p0,p1]=[[2,4],[3,5],[2,7],[1,4],[3,8],[4,5],[2,9],[5,6]][rnd(8)];const t2=[p0,p1];for(let i=0;i<6;i++)t2.push(t2.reduce((a,b)=>a+b,0));
+  return {title:"Sequences: ×4 and doubling",intro:`<p>A sequence starts ${terms[0]}, ${terms[1]}, … and each term is <b>4 times</b> the one before.</p>`,parts:[
+   {m:1,q:"(a) What is the 5th term?",a:String(terms[4]),solve:[`${terms.slice(0,5).join(", ")}.`]},
+   {m:2,q:`(b) Which of these can NOT be in the sequence: ${lst.join(", ")}?`,a:wrong,solve:[`Terms after the first are all multiples of ${s*4} and end in ${okD}.`,`${good} and ${good*4} are terms (keep multiplying by 4). ${wrong} ends in ${+wrong%10}, so it can't be a term.`]},
+   {m:1,q:"(c) Choose the best REASON for your answer to (b).",choice:reasons,a:reasons.indexOf(reasons.find(x=>x.startsWith("Every term after"))),solve:["A reason must hold for EVERY term: a last-digit or multiple rule, not just “too big”."]},
+   {m:2,q:`(d) Another sequence starts ${p0}, ${p1} and each next term is the SUM of all the terms before it. What is the 6th term?`,a:String(t2[5]),solve:[`${p0}, ${p1}, then ${p0} + ${p1} = ${t2[2]}, then ${p0} + ${p1} + ${t2[2]} = ${t2[3]}, then ${t2[4]}, then ${t2[5]}.`,`After the third term each term doubles (the new term = everything before it, which is double the last term). The 6th term is ${t2[5]}.`]},
+   (()=>{const bn=50+rnd(951);let d=s%10;for(let i=1;i<bn;i++)d=d*4%10;const dE=terms[1]%10,dO=terms[2]%10;
+     return {m:2,q:`(e) What is the last digit of the ${bn}th term of the ×4 sequence?`,a:String(d),solve:[`Last digits of the terms: ${terms.map(v=>v%10).join(", ")}, …`,`After the 1st term they repeat every 2: the 2nd, 4th, 6th, … terms end in ${dE}; the 3rd, 5th, 7th, … terms end in ${dO}.`,`${bn} is ${bn%2?"odd":"even"}, so the ${bn}th term ends in ${d}.`]}})()]}}
+
+/* ----- 📄 Surface area detective & The timetable ----- */
+const SIXV="Write the 6 faces or the 6 views, then add.";
+function netSVG(a,b,c){const u=Math.min(14,Math.floor(150/(2*a+2*c)),Math.floor(140/(2*c+2*b)));const W=a*u,H=b*u,D=c*u,x0=D,y0=D;
+  const R=(x,y,w,h,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="color-mix(in srgb,var(--manila) 20%,transparent)" stroke="var(--fg)"/><text x="${x+w/2}" y="${y+h/2+4}" font-size="9" text-anchor="middle" fill="var(--fg)">${t}</text>`;
+  return `<svg viewBox="-2 -2 ${2*D+2*W+4} ${2*D+2*H+4}" style="max-width:320px;display:block;margin:6px auto" role="img" aria-label="Net of a cuboid">${R(x0,0,W,D,`${a}×${c}`)}${R(0,y0,D,H,`${c}×${b}`)}${R(x0,y0,W,H,`${a}×${b}`)}${R(x0+W,y0,D,H,`${c}×${b}`)}${R(x0+W+D,y0,W,H,`${a}×${b}`)}${R(x0,y0+H,W,D,`${a}×${c}`)}</svg>`}
+function rowSVG(n){const u=22;return `<svg viewBox="0 0 ${n*u+12} ${u+12}" style="max-width:${Math.min(320,n*30+20)}px;display:block;margin:6px auto" role="img" aria-label="${n} cubes in a row">${[...Array(n)].map((_,i)=>`<rect x="${i*u+1}" y="11" width="${u}" height="${u}" fill="color-mix(in srgb,var(--manila) 25%,transparent)" stroke="var(--fg)"/><polygon points="${i*u+1},11 ${i*u+11},1 ${i*u+u+11},1 ${i*u+u+1},11" fill="color-mix(in srgb,var(--manila) 35%,transparent)" stroke="var(--fg)"/>`).join("")}<polygon points="${n*u+1},11 ${n*u+11},1 ${n*u+11},${u+1} ${n*u+1},${u+11}" fill="color-mix(in srgb,var(--manila) 15%,transparent)" stroke="var(--fg)"/></svg>`}
+function stepSVG(h){const u=22,H=Math.max(...h);return `<svg viewBox="0 0 ${h.length*u+4} ${H*u+4}" style="max-width:${h.length*30+20}px;display:block;margin:6px auto" role="img" aria-label="Front view of the step shape">${h.map((v,i)=>[...Array(v)].map((_,j)=>`<rect x="${i*u+2}" y="${(H-1-j)*u+2}" width="${u}" height="${u}" fill="color-mix(in srgb,var(--manila) 25%,transparent)" stroke="var(--fg)"/>`).join("")).join("")}</svg>`}
+function boxSVG(){return `<svg viewBox="0 0 120 70" style="max-width:180px;display:block;margin:6px auto" role="img" aria-label="Open box"><polygon points="10,25 30,8 110,8 90,25" fill="none" stroke="var(--fg)" stroke-dasharray="3 2"/><polygon points="10,25 90,25 90,65 10,65" fill="color-mix(in srgb,var(--manila) 25%,transparent)" stroke="var(--fg)"/><polygon points="90,25 110,8 110,48 90,65" fill="color-mix(in srgb,var(--manila) 15%,transparent)" stroke="var(--fg)"/><text x="60" y="20" font-size="8" text-anchor="middle" fill="var(--muted)">no lid</text></svg>`}
+function ppSurface(){for(let t=0;t<200;t++){const a=2+rnd(7),b=2+rnd(6),c=2+rnd(5);if(a===b||b===c||a===c)continue;const SA=2*(a*b+b*c+a*c);
+  const n=3+rnd(6),fn=4*n+2;const L=3+rnd(6),W=2+rnd(5),H=2+rnd(4);if(L===W)continue;const box=2*(L*W+W*H+L*H)-L*W;
+  const k=2+rnd(3),hs=[...Array(k)].map(()=>1+rnd(4)).sort((x,y)=>y-x);if(hs[0]===1)continue;const cubes=hs.reduce((x,y)=>x+y,0),fr=cubes,tp=k,sd=hs[0],steps=2*fr+2*tp+2*sd;const s=2+rnd(8),cs=6*s*s;
+  return {title:"Surface area detective",intro:`<p>Surface area = the total area of all the faces. ${SIXV}</p>`,parts:[
+   {m:2,q:`(a) A cuboid measures ${a} cm × ${b} cm × ${c} cm. What is its surface area?${netSVG(a,b,c)}`,a:SA+" cm²",solve:[SIXV,`A cuboid has 3 pairs of faces: ${a} × ${b} = ${a*b}, ${b} × ${c} = ${b*c}, ${a} × ${c} = ${a*c} (each twice).`,`2 × ${a*b} + 2 × ${b*c} + 2 × ${a*c} = ${2*a*b} + ${2*b*c} + ${2*a*c} = ${SA} cm².`]},
+   {m:1,q:`(b)(i) ${n} cubes are glued face to face in a row (they float, so the bottom shows too). How many cube faces can you see altogether?${rowSVG(n)}`,a:String(fn),solve:[SIXV,`Views: front ${n}, back ${n}, top ${n}, bottom ${n}, left 1, right 1.`,`${n} + ${n} + ${n} + ${n} + 1 + 1 = 4 × ${n} + 2 = ${fn} faces. (Or: 6 × ${n} − 2 × ${n-1} joins = ${fn}.)`]},
+   {m:2,q:`(b)(ii) Each cube now has sides of 2 cm. What is the surface area of the row?`,a:fn*4+" cm²",solve:[`Each face is 2 cm × 2 cm = 4 cm² (× 4, not × 2!).`,`${fn} faces × 4 cm² = ${fn*4} cm².`]},
+   {m:2,q:`(c) An open box (no lid) is ${L} cm long, ${W} cm wide and ${H} cm high. What is its outside surface area?${boxSVG()}`,a:box+" cm²",solve:[SIXV,`Faces: base ${L} × ${W} = ${L*W}; front and back 2 × ${L} × ${H} = ${2*L*H}; sides 2 × ${W} × ${H} = ${2*W*H}; NO top.`,`${L*W} + ${2*L*H} + ${2*W*H} = ${box} cm². (Cuboid ${box+L*W} minus the missing top ${L*W}.)`]},
+   {m:2,q:`(d) This step shape is built from 1 cm cubes in one row, ${cubes} cubes altogether (column heights ${hs.join(", ")}). What is its surface area?${stepSVG(hs)}`,a:steps+" cm²",solve:[SIXV,`Front ${fr} and back ${fr} (count the squares in the picture).`,`Top ${tp} and bottom ${tp} (one square per column from above).`,`Left ${sd} and right ${sd} (the tallest column's height).`,`${fr} + ${fr} + ${tp} + ${tp} + ${sd} + ${sd} = ${steps} cm².`]},
+   {m:1,q:`(e) The surface area of a cube is ${cs} cm². What is the length of one side?`,a:s+" cm",solve:[`A cube has 6 equal square faces: ${cs} ÷ 6 = ${s*s} cm² each.`,`${s*s} = ${s} × ${s}, so the side is ${s} cm.`]}]}}}
+function tlSteps(start,dur){const out=[];let t=start,left=dur;while(left>0){const nh=Math.floor(t/60)*60+60,gap=nh-t;if(left>=gap){out.push(`${tfm(t)} → ${tfm(nh)} (${gap} min${nh%1440===0?", midnight":""})`);left-=gap;t=nh;if(left>=60){const hrs=Math.floor(left/60);out.push(`${tfm(t)} → ${tfm(t+hrs*60)} (${hrs} h)`);t+=hrs*60;left-=hrs*60}}else{out.push(`${tfm(t)} → ${tfm(t+left)} (${left} min)`);t+=left;left=0}}return out}
+function tlBack(end,dur){const out=[];let t=end,left=dur;while(left>0){const ph=t%60===0?t-60:Math.floor(t/60)*60,gap=t-ph;if(left>=gap){out.push(`${tfm(t)} ← ${tfm(ph)} (${gap} min)`);left-=gap;t=ph}else{out.push(`${tfm(t)} ← ${tfm(t-left)} (${left} min)`);t-=left;left=0}}return out}
+function ppTimetable(){for(let k=0;k<100;k++){const dep=6*60+rnd(13*60),D=35+rnd(110),arr=dep+D,e=5+rnd(40),ret=dep+D+60+rnd(240),D2=25+rnd(100),back=ret+D2;if(back>=23*60)continue;
+  const late=22*60+5*rnd(24),LD=60+5*(4+rnd(12)),la=late+LD;if(la<24*60)continue;const hm=m=>`${Math.floor(m/60)} h ${m%60} min`;
+  const TL="Stop at the o'clock (and at midnight).";
+  return {title:"The timetable",intro:`<p>Use the 24-hour clock. Draw a timeline and stop at every o'clock.</p>`,parts:[
+   {m:1,q:`(a) A train leaves at ${tfm(dep)}. The journey takes ${D} minutes. When does it arrive?`,a:tfm(arr),solve:[TL,...tlSteps(dep,D),`Arrives ${tfm(arr)}.`]},
+   {m:1,q:`(b) The train is delayed by ${e} minutes. When does it arrive now?`,a:tfm(arr+e),solve:[TL,...tlSteps(arr,e),`Arrives ${tfm(arr+e)}.`]},
+   {m:2,q:`(c) A different train arrives at ${tfm(back)} after a ${D2}-minute journey. When did it leave?`,a:tfm(ret),solve:[`Backwards: ${TL}`,...tlBack(back,D2),`It left at ${tfm(ret)}.`]},
+   {m:2,q:`(d) The night train leaves at ${tfm(late)} and the journey takes ${hm(LD)}. When does it arrive?`,a:tfm(la),solve:[TL,...tlSteps(late,LD),`After midnight the clock starts again at 00:00, so it arrives at ${tfm(la)}.`]}]}}}
+
+const PAPER_SETS={pattern:[["Climbing stairs",paperStairs],["Odd products",paperOdd],["Mila's tables",ppMila],["Tilly's clock",ppTilly],["What's my number?",ppWMN],["Remainder columns",ppRemCols],["Divisible sums",ppDivSums],["The number grid",ppGrid],["N, O and E",ppNOE],["Matchsticks",ppMatches],["Sequences ×4 and doubling",ppSeq]],
+  pyramid:[["Cannonball pyramids",paperPyramid]],backwards:[["The ◆ machine",paperOp]],units:[["Planet Quirk units",paperUnits]],column:[["Eliza's method",ppEliza]],speed:[["The sprinter",ppSprinter]],maproom:[["Road network",ppRoads],["Angles",ppAngles],["Cube corners",ppCube],["Surface area detective",ppSurface]],station:[["The timetable",ppTimetable]]};
+const BIG_SOLVE="Big number = don't list. Use the rule from your small cases.";
+const bigClue=i=>i>=2?"Look back at (a) and (b). What rule did they show?":"Look back at (a). What rule did it show?";
+function bigLast(P){const i=P.parts.length-1,p=P.parts[i];if(p.solve[0]!==BIG_SOLVE)p.solve.unshift(BIG_SOLVE);p.clue=bigClue(i);p.big=true;return P}
+PAPER_SETS.pattern=PAPER_SETS.pattern.map(([nm,g])=>[nm,()=>bigLast(g())]);
+const PAPER_GEN=Object.fromEntries(Object.entries(PAPER_SETS).map(([k,v])=>[k,()=>v[rnd(v.length)][1]()]));
+const ALL_PAPERS=Object.entries(PAPER_SETS).flatMap(([id,v])=>v.map(([n,g])=>({id,n,g})));
+function paperPickView(){const st=state,c=CASES[st.ci],S=PAPER_SETS[c.id];
+  app.innerHTML=`<div class="row"><button class="btn ghost" id="pback">← Back to the briefing</button></div><section class="card"><p class="label">📄 Paper mode · ${esc(c.title)}</p><h2>Choose a Section B question</h2><p class="hint">Each one is modelled on a real St Paul's paper, with new numbers every time.</p>
+   <div class="levels">${S.map(([n],k)=>`<button class="lvbtn" data-pk="${k}"><b>${esc(n)}</b></button>`).join("")}<button class="lvbtn" data-pk="-1"><b>🎲 Surprise me</b></button></div></section>`;
+  document.getElementById("pback").onclick=()=>{state={view:"brief",ci:st.ci,level:unlockedLevel(c)};render()};
+  app.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{const k=+b.dataset.pk;startPaper(st.ci,k<0?rnd(S.length):k)})}
+function startPaper(ci,k){const id=CASES[ci].id;if(k===undefined&&PAPER_SETS[id].length>1){state={view:"paperpick",ci};render();return}const P=(k===undefined?PAPER_GEN[id]:PAPER_SETS[id][k][1])();P.parts.forEach(p=>{p.tries=0;p.done=false;p.got=0;p.log=[]});state={view:"paper",ci,P,cur:0,msg:""};render()}
 function paperView(){const st=state,c=CASES[st.ci],P=st.P,tot=P.parts.reduce((s,p)=>s+p.m,0),got=P.parts.reduce((s,p)=>s+p.got,0),fin=P.parts.every(p=>p.done);
   const part=(p,i)=>{if(i>st.cur)return "";const lock=p.done;
-    return `<div class="card ppart ${lock?(p.got===p.m?"pgood":"pbad"):""}"><div class="row" style="justify-content:space-between"><b>${p.q}</b><span class="freqb">[${p.m} mark${p.m>1?"s":""}]${lock?` · ${p.got}/${p.m}`:""}</span></div>${lock?"":WORK_NOTE}
+    const mv=sbMove(p,i,P.parts.length);
+    return `<div class="card ppart ${lock?(p.got===p.m?"pgood":"pbad"):""}">${sbStrip(mv)}<div class="row" style="justify-content:space-between"><b>${p.q}</b><span class="freqb">[${p.m} mark${p.m>1?"s":""}]${lock?` · ${p.got}/${p.m}`:""}</span></div>${lock?"":WORK_NOTE}
       ${p.choice?`<div class="opts">${p.choice.map((o,k)=>`<button class="opt ${lock&&k===p.a?"right":p.log.includes(k)?"wrong":""}" data-pc="${i}:${k}" ${lock||p.log.includes(k)?"disabled":""}><b>${L[k]}</b><span>${esc(o)}</span></button>`).join("")}</div>`
       :`<form class="namebox" data-pf="${i}"><input id="pin${i}" autocomplete="off" ${lock?"disabled":""} placeholder="Your answer" aria-label="Answer to part ${i+1}"><button class="btn" type="submit" ${lock?"disabled":""}>Check</button></form>${p.log.length?`<p class="small">You wrote: ${p.log.map(esc).join(" · ")}</p>`:""}`}
       ${!lock&&p.tries===1?`<div class="fb bad"><strong>Not quite. One more try.</strong><p>${esc(p.clue)}</p></div>`:""}
-      ${lock?`<div class="${p.got===p.m?"fb good":"fb bad"}"><strong>${p.got===p.m?"✓ Full marks":p.got?"✓ Right on the second try":"The answer is "+esc(p.choice?L[p.a]:p.a)}</strong><div class="solved"><p class="label">🕵️ Case solved, step by step</p><ol>${p.solve.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div></div>`:""}</div>`};
+      ${lock?`<div class="${p.got===p.m?"fb good":"fb bad"}"><strong>${p.got===p.m?"✓ Full marks":p.got?"✓ Right on the second try":"The answer is "+esc(p.choice?L[p.a]:p.a)}</strong><div class="solved"><p class="label">🕵️ Case solved · 🔍 ${sbLabel(mv)}</p><ol>${p.solve.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div></div>`:""}</div>`};
   app.innerHTML=`<div class="row"><button class="btn ghost" id="pback">← Back to the briefing</button></div>
   <section class="card"><p class="label">📄 Paper mode · ${esc(c.title)} · like Section B</p><h2>${esc(P.title)}</h2>${P.intro}
-  <p class="hint">Write every step on paper. Later parts use your earlier answers. Right first time = full marks; right on the second try = half marks.</p></section>
+  <p class="hint">Write every step on paper. Later parts use your earlier answers. Right first time = full marks; right on the second try = half marks.</p>${SB_LINK}</section>
   ${P.parts.map(part).join("")}
   ${fin?`<section class="card end"><h2>${got} / ${tot} marks</h2><p>${got===tot?"Full marks: exam ready!":"Look at the steps for the parts you missed, then try a new paper."}</p><p class="hint">Best for this case: ${((progress.paper||{})[c.id]||{}).best||0}/${tot}</p><div class="row" style="justify-content:center"><button class="btn" id="pnew">📄 New paper</button></div></section>`:""}`;
   document.getElementById("pback").onclick=()=>{state={view:"brief",ci:st.ci,level:unlockedLevel(c)};render()};
-  const pn=document.getElementById("pnew");if(pn)pn.onclick=()=>startPaper(st.ci);
+  const pn=document.getElementById("pnew");if(pn)pn.onclick=()=>startPaper(st.ci);wireSbHelp();
   const mark=(i,ok,val)=>{const p=P.parts[i];p.tries++;p.log.push(val);if(ok){p.done=true;p.got=p.tries===1?p.m:Math.floor(p.m/2);chime(true)}else if(p.tries>=2){p.done=true;p.got=0;chime(false)}else chime(false);
     if(p.done&&st.cur<P.parts.length-1)st.cur=i+1;
-    if(P.parts.every(q=>q.done)){const g=P.parts.reduce((s,q)=>s+q.got,0);progress.paper=progress.paper||{};const pr=progress.paper[c.id]||{};progress.paper[c.id]={best:Math.max(pr.best||0,g),of:tot,n:(pr.n||0)+1,full:!!(pr.full||g===tot)};save();if(g===tot)confetti()}
+    if(P.parts.every(q=>q.done)){const g=P.parts.reduce((s,q)=>s+q.got,0);progress.paper=progress.paper||{};const pr=progress.paper[c.id]||{};progress.paper[c.id]={best:Math.max(pr.best||0,g),of:tot,n:(pr.n||0)+1,full:!!(pr.full||g===tot)};trainTick("paper",c.id,P.title,Math.round(g/tot*100));save();if(g===tot)confetti()}
     render(true)};
   app.querySelectorAll("[data-pf]").forEach(f=>f.onsubmit=e=>{e.preventDefault();const i=+f.dataset.pf,v=document.getElementById("pin"+i).value.trim();if(!v)return;const p=P.parts[i];mark(i,ansMatch(v,p.a,p.q),v)});
   app.querySelectorAll("[data-pc]").forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.pc.split(":").map(Number);mark(i,k===P.parts[i].a,k)});
   const open=P.parts.findIndex(p=>!p.done);if(open>=0&&!P.parts[open].choice)setTimeout(()=>{const el=document.getElementById("pin"+open);if(el)try{el.focus({preventScroll:true})}catch(e){}},0)}
+
+/* ----- 🎯 Exam-week training (2 days) · Operation Exam Day ----- */
+const TRAIN_NOTE="✏️ Write every step. Never leave a part blank.";
+const TRAIN_RULES=["Find the rule from the small cases, then use it. Big number? Don't list.","Remainders: ÷ tells you the row, the remainder tells you the column.","Odd numbers add to a square. N(n): pair the ends, count the pairs."];
+const TRAIN_DAYS=[
+ {key:"d1",tab:"Day 1",title:"Time and 3D",mins:"about 45 min",steps:[
+  {t:"sums",lab:"🧮 Daily sums warm-up",ev:"🎟️ A torn train ticket: the thief caught a train"},
+  {t:"case",id:"station",lab:"🕰️ Station Clock case, Level 3",note:"Learn the “stop at the o'clock” timeline.",ev:"🕰️ The station clock, stopped at an o'clock"},
+  {t:"paper",id:"station",set:"The timetable",title:"The timetable",lab:"📄 Paper: The timetable",ev:"📋 A timetable with one train circled"},
+  {t:"case",id:"maproom",lab:"🗺️ Map Room case, Level 3",ev:"🗺️ A map with a route drawn in red"},
+  {t:"paper",id:"maproom",set:"Surface area detective",title:"Surface area detective",lab:"📄 Paper: Surface area detective",ev:"📦 An empty box: the answer key was hidden inside"},
+  {t:"lower",opts:[["station","The timetable"],["maproom","Surface area detective"]],lab:"📄 Again: The timetable or Surface area detective, whichever scored lower",ev:"🔍 Fingerprints on the box lid"},
+  {t:"final",lab:"📝 Final check on real paper → Chief Inspector Hawk",note:"One exam-level question for each skill. No options, no clues.",ev:"🚂 Hawk's report: the thief escaped on the night train!"}]},
+ {key:"d2",tab:"Day 2",title:"Section B patterns and tricks",mins:"about 45 min",steps:[
+  {t:"case",id:"pattern",lab:"🔢 Pattern Lab case, Level 3",note:"Learn the rules.",ev:"🔢 A notebook full of number patterns"},
+  {t:"paper",id:"pattern",set:"Sequences ×4 and doubling",title:"Sequences: ×4 and doubling",lab:"📄 Paper: Sequences ×4 and doubling",note:"Rule 1: find the rule, then use it for a big term.",ev:"🧩 A code: 1, 4, 16, 64, …"},
+  {t:"paper",id:"pattern",set:"The number grid",title:"The number grid",lab:"📄 Paper: The number grid",note:"Rule 2: remainders → row and column.",ev:"🔲 A grid with one square circled"},
+  {t:"paper",id:"pattern",set:"N, O and E",title:"N, O and E",lab:"📄 Paper: N, O and E",note:"Rule 3: odd numbers add to a square; pair the ends.",ev:"➕ A scrap of paper: 1 + 3 + 5 + …"},
+  {t:"case",id:"venn",lab:"⭕ Venn Vault case, Level 3",ev:"⭕ A Venn diagram of the suspects"},
+  {t:"case",id:"coins",lab:"🪙 Coin Counter case, Level 3",ev:"🪙 Two strange coins left behind"},
+  {t:"final",lab:"📝 Final check on real paper → Chief Inspector Hawk",note:"One exam-level question for each skill. No options, no clues.",ev:"🚔 Hawk's warrant: the thief is caught and the answer key is safe!"}],
+  bonus:{t:"paper",id:"pattern",set:"Matchsticks",title:"Matchsticks",lab:"⭐ Bonus (optional): Paper: Matchsticks",note:"Not needed to finish the day.",ev:"⭐ A trail of matchsticks"}}];
+let trainJust=null;
+function trainRec(){const T=progress.train=progress.train||{};["d1","d2"].forEach(k=>{T[k]=T[k]||{}});T.sc=T.sc||{};T.fin=T.fin||{};T.cele=T.cele||{};return T}
+const trainCount=(T,D)=>D.steps.filter((s,i)=>T[D.key][i]).length;
+const trainDayDone=(T,D)=>trainCount(T,D)===D.steps.length;
+function mergeTrain(a,b){a=a||{};b=b||{};const o={};
+  for(const k of ["d1","d2"]){o[k]=Object.assign({},a[k]||{});for(const x in (b[k]||{}))o[k][x]=!!(o[k][x]||b[k][x])}
+  o.sc=Object.assign({},a.sc||{},b.sc||{});o.cele=Object.assign({},a.cele||{},b.cele||{});o.fin={};
+  for(const k of ["d1","d2"]){const x=(a.fin||{})[k],y=(b.fin||{})[k];if(x||y)o.fin[k]=!x?y:!y?x:((x.t||"")>=(y.t||"")?x:y)}
+  return o}
+function trainCelebrate(T,D){if(trainDayDone(T,D)&&!T.cele[D.key]){T.cele[D.key]=true;confetti();setTimeout(confetti,400);chime(true);return true}return false}
+/* called when a case L3 round, a paper or the sums warm-up is finished */
+function trainTick(t,id,title,pct){const T=trainRec();if(t==="paper"&&title&&pct!=null)T.sc[title]=pct;let hit=null;
+  for(const D of TRAIN_DAYS){const r=T[D.key];
+    for(let i=0;i<D.steps.length&&!hit;i++){const s=D.steps[i];if(r[i]||s.t==="final")continue;
+      if(s.t===t&&(!s.id||s.id===id)&&(!s.title||s.title===title))hit=[D,i];
+      else if(s.t==="lower"&&t==="paper"&&s.opts.some(o=>o[0]===id&&o[1]===title)&&r[2]&&r[4])hit=[D,i]}
+    if(hit)break}
+  if(!hit&&t==="paper")for(const D of TRAIN_DAYS)if(D.bonus&&D.bonus.title===title&&!T[D.key].b){T[D.key].b=true;trainJust={lab:D.bonus.lab,ev:D.bonus.ev};save();return true}
+  if(!hit){save();return false}
+  const [D,i]=hit;T[D.key][i]=true;trainJust={lab:D.steps[i].lab,ev:D.steps[i].ev,day:trainCelebrate(T,D)};save();return true}
+function trainLower(T){const a=T.sc["The timetable"],b=T.sc["Surface area detective"];return (b!=null&&(a==null||b<a))?TRAIN_DAYS[0].steps[5].opts[1]:TRAIN_DAYS[0].steps[5].opts[0]}
+/* Paper mode in training: no multiple choice. Drop choice parts and re-letter the rest. */
+function noChoice(P){if(!P.parts.some(p=>p.choice))return P;const keep=P.parts.filter(p=>!p.choice),map={};let n=0,prev=null;
+  keep.forEach(p=>{const m=p.q.match(/^\(([a-z])\)/);if(m&&m[1]!==prev){map[m[1]]="abcdefghij"[n++];prev=m[1]}});
+  const fx=s=>typeof s==="string"?s.replace(/\(([a-j])\)/g,(w,l)=>map[l]?`(${map[l]})`:w):s;
+  keep.forEach((p,i)=>{p.q=fx(p.q);p.solve=p.solve.map(fx);if(p.clue)p.clue=fx(p.clue);if(p.big)p.clue=bigClue(i)});return Object.assign({},P,{parts:keep})}
+/* Final check: one exam-level question per skill; each can be regenerated with new numbers */
+const TF_ONE=(key,src,P,i,fix)=>{const p=P.parts[i];return {key,src,title:P.title,intro:P.intro,p:Object.assign({},p,{q:(fix||(x=>x))(p.q.replace(/^\([a-z]\)(\([ivx]+\))?\s*/,"")),v:""})}};
+const TRAIN_FINAL={
+ d1:[["st",()=>TF_ONE("st","🕰️ Station Clock",ppTimetable(),2,q=>q.replace("A different train","A train"))],
+     ["tt",()=>TF_ONE("tt","📋 The timetable",ppTimetable(),3)],
+     ["mp",()=>TF_ONE("mp","🗺️ Map Room",cpMap(),1+rnd(2))],
+     ["sa",()=>TF_ONE("sa","📦 Surface area",ppSurface(),[0,2,3][rnd(3)])]],
+ d2:[["r1",()=>{const P=bigLast(ppSeq());return TF_ONE("r1","🔢 Rule 1: find the rule, use it",P,P.parts.length-1)}],
+     ["r2",()=>{const P=bigLast(ppGrid());return TF_ONE("r2","🔲 Rule 2: remainders",P,P.parts.length-1)}],
+     ["r3",()=>TF_ONE("r3","➕ Rule 3: pair the ends",ppNOE(),1)],
+     ["vn",()=>TF_ONE("vn","⭕ Venn Vault",cpVenn(),2)],
+     ["cn",()=>TF_ONE("cn","🪙 Coin Counter",cpCoins(),0)]]};
+function startTrainFinal(di,keys){const D=TRAIN_DAYS[di],G=TRAIN_FINAL[D.key].filter(([k])=>!keys||keys.includes(k));state={view:"trainfinal",di,redo:!!keys,Q:G.map(([,g])=>g()),done:false};render()}
+const tfMark=x=>ansMatch(x.p.v||"",x.p.a,x.p.q)?x.p.m:0;
+function trainFinalView(){const st=state,D=TRAIN_DAYS[st.di],tot=st.Q.reduce((s,x)=>s+x.p.m,0),got=st.done?st.Q.reduce((s,x)=>s+tfMark(x),0):0;
+  app.innerHTML=`<div class="row"><button class="btn ghost" id="totrain">← Training</button></div>
+  <section class="card"><p class="label">📝 Final check · ${D.tab}: ${esc(D.title)}${st.redo?" · 🔁 redo, new numbers":""}</p><h2>${st.done?`${got} / ${tot} marks`:`${st.Q.length} questions · ${tot} marks`}</h2>
+   <p class="hint">Exam level: one question for each skill. No options, no clues. <b>Write every step on real paper</b>, then type just your final answer for each one and hand in. Then take your paper to Chief Inspector Hawk: “No working, no case.”</p><p class="small">${TRAIN_NOTE}</p>
+   ${st.done?`<div class="fb good"><strong>Handed in ✓</strong><p>Now take your paper to Chief Inspector Hawk. She will check every step.</p><button class="btn" id="tohawk">🚔 Present to Chief Inspector Hawk</button></div>`:""}</section>
+  ${st.Q.map((x,i)=>{const ok=st.done&&tfMark(x)===x.p.m;return `<section class="card ppart ${st.done?(ok?"pgood":"pbad"):""}"><p class="label">Question ${i+1} · ${esc(x.src)}</p>${x.intro}
+    <div class="row" style="justify-content:space-between"><b>${x.p.q}</b><span class="freqb">[${x.p.m} mark${x.p.m>1?"s":""}]${st.done?` · ${ok?x.p.m:0}/${x.p.m}`:""}</span></div>
+    <input class="cpin" data-tf="${i}" value="${esc(x.p.v||"")}" ${st.done?"disabled":""} autocomplete="off" placeholder="Your final answer" aria-label="Answer to question ${i+1}">
+    ${st.done?`<div class="${ok?"fb good":"fb bad"}"><strong>${ok?"✓ Right":"The answer is "+esc(x.p.a)}</strong><div class="solved"><p class="label">🕵️ Case solved</p><ol>${x.p.solve.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div></div>`:""}</section>`}).join("")}
+  ${st.done?"":`<section class="card"><p class="small">✏️ No working = no marks for a wrong answer.</p><button class="btn" id="handin">Hand in my paper</button> <span class="small" id="himsg"></span></section>`}`;
+  document.getElementById("totrain").onclick=()=>{state={view:"train",day:st.di};render()};
+  app.querySelectorAll("[data-tf]").forEach(i=>i.oninput=()=>{st.Q[+i.dataset.tf].p.v=i.value});
+  const th=document.getElementById("tohawk");if(th)th.onclick=()=>{state={view:"trainchief",di:st.di};render()};
+  const hi=document.getElementById("handin");if(hi)hi.onclick=()=>{const msg=document.getElementById("himsg");
+    if(st.Q.some(x=>!String(x.p.v||"").trim())&&!hi.dataset.sure){hi.dataset.sure="1";msg.textContent="Some answers are blank. Never leave it blank! Tap again to hand in anyway.";return}
+    st.done=true;const T=trainRec(),g=st.Q.reduce((s,x)=>s+tfMark(x),0),old=T.fin[D.key];
+    T.fin[D.key]={t:new Date().toISOString().slice(0,16).replace("T"," "),round:(old&&old.round||0)+1,redo:st.redo,got:g,of:tot,
+      items:st.Q.map((x,i)=>({k:x.key,n:`Q${i+1}`,c:x.src,q:fbStrip(x.intro+" "+x.p.q).slice(0,400),a:x.p.a,you:x.p.v||"",got:tfMark(x),m:x.p.m,solve:x.p.solve.join(" | ").slice(0,600)}))};
+    save();if(g===tot)confetti();render();window.scrollTo(0,0)}}
+function trainCopyText(D,f){return `Clue Crackers · Exam-week training · ${D.tab} (${D.title}) final check · round ${f.round||1}${f.redo?" (redo)":""} · ${f.t}\nScore: ${f.got}/${f.of}\n\n`+
+  f.items.map(it=>`${it.n} · ${it.c} [${it.m} mark${it.m>1?"s":""}]\nQuestion: ${it.q}\nGreta's answer: ${it.you||"(blank)"} · ${it.got}/${it.m}\nRight answer: ${it.a}\nModel steps: ${it.solve}`).join("\n\n")+
+  "\n\nA photo of her written working is attached. Please check her method like an examiner and tell me what went wrong."}
+function copyTxt(txt,m){const ok=()=>m.textContent="Copied ✓";if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,fb);else fb();
+  function fb(){const t=document.createElement("textarea");t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand("copy");ok()}catch(e){m.textContent="Couldn't copy: select the text and copy it."}t.remove()}}
+function trainChiefView(){const st=state,D=TRAIN_DAYS[st.di],T=trainRec(),f=T.fin[D.key],fi=D.steps.findIndex(s=>s.t==="final"),signed=!!T[D.key][fi];
+  app.innerHTML=`<div class="row"><button class="btn ghost" id="totrain">← Training</button></div>
+  <section class="card chief"><p class="label">🚔 Chief Inspector Juniper Hawk</p><h2>Final check: ${D.tab}, ${esc(D.title)}</h2>
+   <p><i>“No working, no case. Show me every step, Detective.”</i></p>
+   ${signed?`<div class="fb good"><strong>Signed off ✅ Day complete! Rest your brain.</strong><p>${esc(D.steps[fi].ev)}</p></div>`:""}
+   ${f?`<p class="small"><b>Round ${f.round||1}${f.redo?" (redo)":""}</b> · ${f.t} · ${f.got}/${f.of} · ${esc(playerName||"Detective")}</p>
+   <table class="cptab"><tr><th>Redo?</th><th>Q</th><th>Skill</th><th>Right answer</th><th>Greta's answer</th><th>Marks</th></tr>${f.items.map((it,i)=>`<tr><td><input type="checkbox" class="tredo" data-k="${esc(it.k)}" ${it.got<it.m?"checked":""} aria-label="Redo ${esc(it.n)}"></td><td>${esc(it.n)}</td><td>${esc(it.c)}</td><td>${esc(it.a)}</td><td>${esc(it.you||"–")}</td><td>${it.got}/${it.m}</td></tr>`).join("")}</table>
+   <div class="row"><button class="btn ghost mini" id="tcopy">📋 Copy for Claude</button><span class="small" id="tcmsg"></span></div>`:`<p>No final check handed in yet.</p>`}
+   ${f&&f.sentBack?`<div class="fb bad"><strong>Sent back by the Chief</strong><p>${esc(f.sentBack)}</p></div>`:""}</section>
+  ${f&&!signed?`<section class="card"><p class="label">For the Chief (grown-up)</p>
+   <p class="hint">Check her paper: is every step written down? Wrong answers are already ticked for a redo; tick any others where the working is wrong or missing. “Send back” gives her similar questions with new numbers. “Copy for Claude” + a photo of her paper gets an examiner-style method check.</p>
+   <form class="namebox" id="chform"><input id="chpin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN" aria-label="PIN"></form>
+   <input id="chnote" maxlength="200" placeholder="What went wrong? (e.g. Q2: didn't stop at the o'clock)" aria-label="Note" style="width:100%;margin:8px 0">
+   <div class="row"><button class="btn" id="chsign">✅ Sign off the day</button><button class="btn ghost" id="chback">🔁 Send back: redo the ticked questions</button><span class="small" id="chmsg"></span></div></section>`:""}`;
+  document.getElementById("totrain").onclick=()=>{state={view:"train",day:st.di};render()};
+  const cp=document.getElementById("tcopy");if(cp)cp.onclick=()=>copyTxt(trainCopyText(D,f),document.getElementById("tcmsg"));
+  const sg=document.getElementById("chsign");if(!sg)return;const msg=document.getElementById("chmsg");
+  const pinOk=()=>{if(document.getElementById("chpin").value!==focusPin()){msg.textContent="That PIN isn't right.";return false}return true};
+  document.getElementById("chform").onsubmit=e=>e.preventDefault();
+  sg.onclick=()=>{if(!pinOk())return;T[D.key][fi]=true;f.signed=true;delete f.sentBack;delete f.redoKeys;save();trainCelebrate(T,D);render()};
+  document.getElementById("chback").onclick=()=>{if(!pinOk())return;const ks=[...app.querySelectorAll(".tredo:checked")].map(c=>c.dataset.k);if(!ks.length){msg.textContent="Tick at least one question to redo.";return}
+    f.redoKeys=ks;f.sentBack=document.getElementById("chnote").value.trim()||"Some working is missing or wrong. Look at the steps, then try the similar questions.";save();render()}}
+function trainView(){const T=trainRec();if(state.day==null)state.day=trainDayDone(T,TRAIN_DAYS[0])?1:0;const di=state.day,D=TRAIN_DAYS[di],r=T[D.key];trainJust=null;
+  const n=trainCount(T,D),f=T.fin[D.key];
+  const goBtn=(s,i)=>{if(s.t!=="final")return `<button class="btn mini" data-go="${i}">${r[i]?"↻ Go again":"▶ Go"}</button>`;
+    if(r[i])return `<button class="btn ghost mini" data-go="${i}">↻ New final check</button>`;
+    if(f&&f.redoKeys)return `<button class="btn mini" data-redo="1">🔁 Redo ${f.redoKeys.length} question${f.redoKeys.length>1?"s":""} (new numbers)</button>`;
+    if(f)return `<button class="btn mini" data-hawk="1">🚔 Present to Hawk</button> <button class="btn ghost mini" data-go="${i}">↻ Start again</button>`;
+    return `<button class="btn mini" data-go="${i}">▶ Go</button>`};
+  const row=(s,i,bonus)=>{const done=bonus?!!r.b:!!r[i];let extra="";
+    if(s.t==="lower"){const lo=trainLower(T),sc=T.sc;extra=`<p class="small">Scores so far: The timetable ${sc["The timetable"]!=null?sc["The timetable"]+"%":"–"} · Surface area detective ${sc["Surface area detective"]!=null?sc["Surface area detective"]+"%":"–"} → Go opens <b>${lo[1]}</b>.</p>`}
+    if(s.t==="final"&&f&&!done)extra=f.redoKeys?`<div class="fb bad"><strong>Sent back by Hawk</strong><p>${esc(f.sentBack||"")}</p></div>`:`<p class="small">Handed in (${f.got}/${f.of}). Take your paper to Chief Inspector Hawk.</p>`;
+    return `<li class="tstep ${done?"tdone":""}"><span class="ttick" aria-hidden="true">${done?"✅":"⬜"}</span><div class="tbody"><b>${bonus?"":(i+1)+". "}${s.lab}</b>${done?" <span class=\"small\">done</span>":""}
+      ${s.note?`<p class="small">${s.note}</p>`:""}${extra}<p class="small">${TRAIN_NOTE}</p><div class="row">${bonus?`<button class="btn ghost mini" data-bonus="1">${done?"↻ Go again":"▶ Go"}</button>`:goBtn(s,i)}</div></div></li>`};
+  app.innerHTML=`<div class="row"><button class="btn ghost" id="back">← All cases</button></div>
+  <section class="card"><p class="label">🎯 Exam-week training: 2 days</p><h2>Operation Exam Day</h2>
+   <p>Someone has stolen the answer key to the entrance exam! Every step you finish uncovers a piece of evidence. Close each day's case by taking your final check on paper to <b>Chief Inspector Hawk</b>.</p>
+   <div class="row ttabs">${TRAIN_DAYS.map((d,k)=>`<button class="btn ${k===di?"":"ghost"}" data-day="${k}">${d.tab}: ${trainCount(T,d)}/${d.steps.length}${trainDayDone(T,d)?" ✅":""}</button>`).join("")}</div></section>
+  ${di===1?`<section class="card tremember"><p class="label">📘 Remember</p><ol>${TRAIN_RULES.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></section>`:""}
+  <section class="card"><p class="label">${D.tab}: ${esc(D.title)} (${D.mins})</p><h3>${n}/${D.steps.length} done</h3>
+   ${trainDayDone(T,D)?`<div class="fb good"><strong>Day complete! Rest your brain. 🎉</strong></div>`:""}
+   <ol class="tsteps">${D.steps.map((s,i)=>row(s,i)).join("")}${D.bonus?row(D.bonus,0,true):""}</ol></section>
+  <section class="card"><p class="label">🔎 Evidence found: ${D.tab}</p><ul class="tev">${D.steps.map((s,i)=>`<li>${r[i]?esc(s.ev):"❓ ?"}</li>`).join("")}${D.bonus&&r.b?`<li>${esc(D.bonus.ev)}</li>`:""}</ul></section>`;
+  back();
+  app.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{state={view:"train",day:+b.dataset.day};render()});
+  app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>trainGo(D.steps[+b.dataset.go],di));
+  const bb=app.querySelector("[data-bonus]");if(bb)bb.onclick=()=>trainGo(D.bonus,di);
+  const rd=app.querySelector("[data-redo]");if(rd)rd.onclick=()=>startTrainFinal(di,f.redoKeys);
+  const hk=app.querySelector("[data-hawk]");if(hk)hk.onclick=()=>{state={view:"trainchief",di};render()}}
+function trainGo(s,di){const ciOf=id=>CASES.indexOf(caseById(id));
+  if(s.t==="sums"){startSums();state.fromTrain=di;render();return}
+  if(s.t==="case"){startCase(ciOf(s.id),3,false);state.fromTrain=di;render();return}
+  if(s.t==="final"){startTrainFinal(di);return}
+  const [id,set]=s.t==="lower"?(()=>{const lo=trainLower(trainRec());return [lo[0],lo[1]]})():[s.id,s.set];
+  startPaper(ciOf(id),PAPER_SETS[id].findIndex(x=>x[0]===set));state.P=noChoice(state.P);state.fromTrain=di;render()}
+function trainCardHTML(){const T=trainRec();
+  return `<button class="exam-cta traincta" id="traingo"><span class="owl" aria-hidden="true">🎯</span><span><b>Exam-week training: 2 days</b><small>${TRAIN_DAYS.map(D=>`${D.tab}: ${trainCount(T,D)}/${D.steps.length} done${trainDayDone(T,D)?" ✅":""}`).join(" · ")}</small></span></button>`}
+function trainBanner(){if(!(trainJust||state.fromTrain!=null)||["train","trainfinal","trainchief","home"].includes(state.view))return;const j=trainJust;
+  app.insertAdjacentHTML("afterbegin",`<section class="card tbanner">${j?`<p><b>✓ Training step done:</b> ${esc(j.lab)}</p><p>🔎 New evidence: ${esc(j.ev)}</p>${j.day?`<p><b>Day complete! Rest your brain. 🎉</b></p>`:""}`:`<p class="small"><b>🎯 Training step.</b> ${TRAIN_NOTE}</p>`}<button class="btn ${j?"":"ghost "}mini" id="totrainb">🎯 Back to training</button></section>`);
+  const d=state.fromTrain;document.getElementById("totrainb").onclick=()=>{state={view:"train",day:d!=null?d:undefined};render()}}
 
 /* ----- 🧮 Sums warm-up: 8 straightforward sums, typed, working shown (SPGS Section 1 style) ----- */
 const f2=v=>v.toFixed(2).replace(/\.?0+$/,m=>m.startsWith(".")?"":m);
@@ -4015,7 +4446,7 @@ let sumsTimer=null;
 function startSums(){const day=today();state={view:"sums",day,qs:sumSet(day),i:0,vals:[],work:[],stage:"ask",end:Date.now()+8*60000,done:false};
   clearInterval(sumsTimer);sumsTimer=setInterval(()=>{if(state.view!=="sums"||state.done){clearInterval(sumsTimer);return}const left=Math.max(0,state.end-Date.now()),el=document.getElementById("suclock");if(el){el.textContent=fmtT(left);el.classList.toggle("low",left<60000)}if(!left)finishSums()},500);render()}
 function finishSums(){if(state.done)return;state.done=true;clearInterval(sumsTimer);const st=state,score=st.qs.filter((q,k)=>sumOk(q,st.vals[k])).length;st.score=score;
-  progress.sumsLog=progress.sumsLog||{};progress.sumsLog[st.day]=Math.max(progress.sumsLog[st.day]||0,score);save();if(score===8)confetti();render()}
+  progress.sumsLog=progress.sumsLog||{};progress.sumsLog[st.day]=Math.max(progress.sumsLog[st.day]||0,score);trainTick("sums");save();if(score===8)confetti();render()}
 function sumsView(){const st=state,n=st.qs.length;
   if(st.done){const wk=st.work.filter(Boolean).length;
     app.innerHTML=`<div class="row"><button class="btn ghost" id="back">← All cases</button></div><section class="card end"><p class="label">🧮 Sums warm-up · ${st.day}</p><h2>${st.score} / ${n}</h2>
@@ -4069,6 +4500,154 @@ function feedbackView(){const L2=(progress.feedback||[]).slice().reverse();
   const m=document.getElementById("fbmsg");
   document.getElementById("fbcopy").onclick=async()=>{try{await navigator.clipboard.writeText(txt);m.textContent="Copied ✓"}catch(e){const t=document.createElement("textarea");t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand("copy");m.textContent="Copied ✓"}catch(e2){m.textContent="Couldn't copy: select the text and copy it."}t.remove()}};
   document.getElementById("fbclear").onclick=()=>{if(m.dataset.sure){progress.feedback=[];save();render()}else{m.dataset.sure="1";m.textContent="Tap Clear all again to delete everything."}}}
+
+/* ----- 📄 Closing papers and 🚔 Chief Inspector Hawk's arrest warrant (SPGS chapters) ----- */
+const tfm=m=>String(Math.floor(((m%1440)+1440)%1440/60)).padStart(2,"0")+":"+String(((m%60)+60)%60).padStart(2,"0");
+function cpCoins(){const P=[[3,5],[3,7],[4,7],[5,7],[4,9],[5,8],[5,9],[7,8],[3,10],[7,9]];const [a,b]=P[rnd(P.length)],F=a*b-a-b,cnt=(a-1)*(b-1)/2;
+  const cant=[];for(let n=1;n<F;n++){let ok=false;for(let x=0;x*a<=n;x++)if((n-x*a)%b===0)ok=true;if(!ok)cant.push(n)}
+  return {title:"Strangarian coins",intro:`<p>Strangaria only has <b>${a}-strang</b> and <b>${b}-strang</b> coins. You can use as many of each as you like.</p>`,parts:[
+   {m:2,q:"(a) What is the largest amount that can NOT be made exactly?",a:String(F),solve:[`Columns ${a} wide (the smaller coin). Circle the ${b}-times table: ${[...Array(a)].map((_,i)=>b*(i+1)).join(", ")}.`,`Each circle and everything below it can be made. The gap just above the last circle is ${F}.`,`Check: ${F} can't be made, and ${F+1} to ${F+a} can.`],clue:""},
+   {m:2,q:"(b) How many different amounts can NOT be made?",a:String(cnt),solve:[`List them in order: ${cant.concat([F]).join(", ")}.`,`That's ${cnt} amounts.`],clue:""}]}}
+function cpVenn(){for(let t=0;t<100;t++){const T=30+rnd(40),n=1+rnd(8),both=2+rnd(10),A=both+3+rnd(12),B=both+3+rnd(12);if(A+B-both+n!==T)continue;
+  return {title:"After-school clubs",intro:`<p>In a class of <b>${T}</b> children, <b>${A}</b> go to chess club and <b>${B}</b> go to choir. <b>${n}</b> go to neither.</p>`,parts:[
+   {m:1,q:"(a) How many go to BOTH clubs?",a:String(both),solve:[`Children in at least one club: ${T} − ${n} = ${T-n}.`,`Both = ${A} + ${B} − ${T-n} = ${both}.`]},
+   {m:1,q:"(b) How many go to chess club ONLY?",a:String(A-both),solve:[`Chess only = ${A} − ${both} = ${A-both}.`]},
+   {m:2,q:"(c) How many go to exactly ONE club?",a:String(A+B-2*both),solve:[`Choir only = ${B} − ${both} = ${B-both}.`,`Exactly one = ${A-both} + ${B-both} = ${A+B-2*both}.`,`Check: ${A-both} + ${both} + ${B-both} + ${n} = ${T} ✓.`]}]}}
+  const T=31,n=3;return cpVenn()}
+function cpPainted(){const a=3+rnd(4),b=3+rnd(4),c=2+rnd(4);if(c<3&&rnd(2))return cpPainted();
+  return {title:"The painted block",intro:`<p>A cuboid is built from <b>${a} × ${b} × ${c}</b> small cubes. The whole outside of the cuboid (including the bottom) is painted red.</p>`,parts:[
+   {m:1,q:"(a) How many small cubes are there?",a:String(a*b*c),solve:[`${a} × ${b} × ${c} = ${a*b*c}.`]},
+   {m:1,q:"(b) How many small cubes have exactly 3 red faces?",a:"8",solve:["Only the corners have 3 painted faces. A cuboid has 8 corners."]},
+   {m:2,q:"(c) How many small cubes have NO red faces?",a:String((a-2)*(b-2)*(c-2)),solve:[`Take the outside layer off every side: (${a} − 2) × (${b} − 2) × (${c} − 2) = ${(a-2)*(b-2)*(c-2)}.`]},
+   {m:2,q:"(d) How many small cubes have exactly 2 red faces?",a:String(4*((a-2)+(b-2)+(c-2))),solve:[`2 faces = along the edges, but not the corners.`,`There are 4 edges of each length: 4 × (${a-2} + ${b-2} + ${c-2}) = ${4*((a-2)+(b-2)+(c-2))}.`]}]}}
+function cpTower(){for(let t=0;t<100;t++){const p=1+rnd(15),q=1+rnd(15),r=1+rnd(15),top=p+2*q+r;const P=2+rnd(12),R=2+rnd(12),M=2+rnd(12),T2=P+2*M+R;const d=[1+rnd(9),1+rnd(9),1+rnd(9),1+rnd(9)],T4=d[0]+3*d[1]+3*d[2]+d[3];
+  return {title:"Number towers",intro:`<p>In a number tower, each block is the <b>sum of the two blocks directly below it</b>.</p>`,parts:[
+   {m:1,q:`(a) A 3-row tower has ${p}, ${q} and ${r} on the bottom row. What is the top block?`,a:String(top),solve:[`Row 2: ${p} + ${q} = ${p+q} and ${q} + ${r} = ${q+r}.`,`Top: ${p+q} + ${q+r} = ${top}.`]},
+   {m:2,q:`(b) Another 3-row tower has ${P}, ?, ${R} on the bottom row and ${T2} at the top. What is the missing bottom block?`,a:String(M),solve:[`Call the middle x. Row 2: ${P} + x and x + ${R}.`,`Top: ${P} + 2x + ${R} = ${T2} (the middle counts twice).`,`2x = ${T2} − ${P+R} = ${2*M}, so x = ${M}.`]},
+   {m:2,q:`(c) A 4-row tower has ${d.join(", ")} on the bottom row. What is the top block?`,a:String(T4),solve:[`Row 2: ${d[0]+d[1]}, ${d[1]+d[2]}, ${d[2]+d[3]}. Row 3: ${d[0]+2*d[1]+d[2]}, ${d[1]+2*d[2]+d[3]}.`,`Top: ${T4}. (Shortcut: 1, 3, 3, 1 times the bottom blocks.)`]}]}}}
+function cpStation(){const dep=6*60+rnd(14*60),D=35+rnd(110),arr=dep+D,e=5+rnd(40),ret=dep+D+60+rnd(240),D2=25+rnd(100),back=ret+D2;if(back>=24*60)return cpStation();
+  return {title:"The Strangaria Express",intro:`<p>Use the 24-hour clock.</p>`,parts:[
+   {m:1,q:`(a) A train leaves at ${tfm(dep)}. The journey takes ${D} minutes. When does it arrive?`,a:tfm(arr),solve:(()=>{const nh=Math.floor(dep/60)*60+60;return arr<=nh?[`${tfm(dep)} + ${D} min = ${tfm(arr)}.`]:[`Stop at the o'clock: ${tfm(dep)} → ${tfm(nh)} is ${nh-dep} min.`,`${D} − ${nh-dep} = ${D-(nh-dep)} min more → ${tfm(arr)}.`]})()},
+   {m:1,q:`(b) The train is delayed by ${e} minutes. When does it arrive now?`,a:tfm(arr+e),solve:[`${tfm(arr)} + ${e} min = ${tfm(arr+e)}.`]},
+   {m:2,q:`(c) A different train arrives back at ${tfm(back)} after a ${D2}-minute journey. When did it leave?`,a:tfm(ret),solve:back%60>=D2?[`${tfm(back)} − ${D2} min = ${tfm(ret)}.`]:[`Count back to the o'clock first: ${tfm(back)} → ${tfm(Math.floor(back/60)*60)} is ${back%60} min.`,`${D2} − ${back%60} = ${D2-back%60} min more back → ${tfm(ret)}.`]}]}}
+function cpCodes(){const W=["STAR","RATS","ARTS","TEAR","RATE","PEAR","REAP","TAPE","PEAT","SEAT","EAST","PEST","STEP","REST","TRAP","PART","SPAT","PAST","TAPS","SPARE","PASTE","TRAPS","STRAP"];
+  for(let t=0;t<200;t++){const Lt=["A","E","P","R","S","T"],dg=shuffle([1,2,3,4,5,6,7,8,9]).slice(0,6),K={};Lt.forEach((l,i)=>K[l]=dg[i]);const enc=w=>w.split("").map(c=>K[c]).join("");
+    const [w1,w2]=shuffle(W).slice(0,2);if(w1===w2)continue;const c2=enc(w2);if(W.filter(w=>enc(w)===c2).length!==1)continue;const x=2+rnd(9),y=1+rnd(9);
+    return {title:"The code room",intro:`<p>The vault key: ${Lt.map(l=>`<b>${l} = ${K[l]}</b>`).join(", ")}.</p>`,parts:[
+     {m:1,q:`(a) Write the code for ${w1}.`,a:enc(w1),solve:[w1.split("").map(c=>`${c} = ${K[c]}`).join(", ")+`, so ${enc(w1)}.`]},
+     {m:1,q:`(b) Which word has the code ${c2}?`,a:w2,solve:[c2.split("").map(d=>`${d} = ${Lt.find(l=>K[l]===+d)}`).join(", ")+` → ${w2}.`]},
+     {m:2,q:`(c) ◆ + ◆ + ▲ = ${2*x+y} and ◆ + ▲ = ${x+y}. What is ▲?`,a:String(y),solve:[`Take the second line from the first: ◆ = ${2*x+y} − ${x+y} = ${x}.`,`▲ = ${x+y} − ${x} = ${y}.`]}]}}}
+function cpShop(){for(let t=0;t<100;t++){const pen=10*(2+rnd(10)),rul=10*(2+rnd(10)),a=2+rnd(4),b=1+rnd(3),c=b+1+rnd(3),X=a*pen+b*rul,Y=a*pen+c*rul,m=2+rnd(5),k=2+rnd(5),cost=m*pen+k*rul;if(pen===rul||cost>=1000)continue;
+  return {title:"The stationery shop",intro:`<p>${a} pens and ${b} ruler${b>1?"s":""} cost <b>${pence(X)}</b>. ${a} pens and ${c} rulers cost <b>${pence(Y)}</b>.</p>`,parts:[
+   {m:1,q:"(a) How much does one ruler cost?",a:pence(rul),solve:[`Line the lists up: the pens are the same, so the difference is ${c-b} ruler${c-b>1?"s":""}: ${pence(Y)} − ${pence(X)} = ${pence(Y-X)}.`,`One ruler = ${pence(Y-X)} ÷ ${c-b} = ${pence(rul)}.`]},
+   {m:1,q:"(b) How much does one pen cost?",a:pence(pen),solve:[`${a} pens = ${pence(X)} − ${b} × ${pence(rul)} = ${pence(a*pen)}.`,`One pen = ${pence(a*pen)} ÷ ${a} = ${pence(pen)}.`]},
+   {m:2,q:`(c) How much change from £10 for ${m} pens and ${k} rulers?`,a:pence(1000-cost),solve:[`${m} × ${pence(pen)} + ${k} × ${pence(rul)} = ${pence(cost)}.`,`£10 − ${pence(cost)} = ${pence(1000-cost)}.`]}]}}}
+function cpColumn(){const a=12+rnd(88),b=12+rnd(88),c=101+rnd(899),d=12+rnd(88);if(a%10===0||b%10===0)return cpColumn();const ab=a*b,dec=f2(ab/10);
+  return {title:"No calculator",intro:`<p>Work these out on paper. Show the column method.</p>`,parts:[
+   {m:1,q:`(a) Work out ${a} × ${b}.`,a:String(ab),solve:[`${a} × ${b%10} = ${a*(b%10)}; ${a} × ${b-b%10} = ${a*(b-b%10)} (zero first).`,`${a*(b%10)} + ${a*(b-b%10)} = ${ab}.`]},
+   {m:1,q:`(b) Use your answer to (a) to work out ${a} × ${(b/10).toFixed(1)}.`,a:dec,solve:[`${(b/10).toFixed(1)} is ${b} ÷ 10, so the answer is ${ab} ÷ 10 = ${dec}.`]},
+   {m:2,q:`(c) Work out ${c} × ${d}.`,a:String(c*d),solve:[`${c} × ${d%10} = ${c*(d%10)}; ${c} × ${d-d%10} = ${c*(d-d%10)}.`,`${c*(d%10)} + ${c*(d-d%10)} = ${c*d}.`]}]}}
+function cpTrick(){for(let t=0;t<200;t++){const bx=[2+rnd(5),2+rnd(5),2+rnd(5)].map(v=>v*5),L=[bx[0]*(2+rnd(3)),bx[1]*(1+rnd(3))+rnd(2)*5,bx[2]*(1+rnd(3))+rnd(2)*5];
+   const fit=(o)=>Math.floor(L[0]/o[0])*Math.floor(L[1]/o[1])*Math.floor(L[2]/o[2]);const straight=fit(bx);let best=0;for(const p of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]])best=Math.max(best,fit(p.map(i=>bx[i])));
+   if(best===straight||straight<1)continue;const k=2+rnd(4),n=k*(2+rnd(6)),tm=[5,10,15,20][rnd(4)],m2=k+1+rnd(5),s=tm*(2+rnd(3)),out=n/k*m2*(s/tm);if(out%1)continue;
+   return {title:"The packing room",intro:`<p>Crates measure <b>${bx.join(" × ")}</b> cm. The van's box measures <b>${L.join(" × ")}</b> cm inside.</p>`,parts:[
+    {m:1,q:"(a) How many crates fit if they all face the way given (lengths matching in the same order)?",a:String(straight),solve:[`${L[0]} ÷ ${bx[0]} = ${Math.floor(L[0]/bx[0])}, ${L[1]} ÷ ${bx[1]} = ${Math.floor(L[1]/bx[1])}, ${L[2]} ÷ ${bx[2]} = ${Math.floor(L[2]/bx[2])} (whole crates only).`,`${Math.floor(L[0]/bx[0])} × ${Math.floor(L[1]/bx[1])} × ${Math.floor(L[2]/bx[2])} = ${straight}.`]},
+    {m:2,q:"(b) The crates can be turned (all the same way). What is the greatest number that fit?",a:String(best),solve:["Try every way of turning the crate and count whole crates along each edge.",`The best way gives ${best} crates.`]},
+    {m:2,q:`(c) ${k} machines make ${n} crates in ${tm} minutes. How many crates do ${m2} machines make in ${s} minutes?`,a:String(out),solve:[`ONE machine makes ${n} ÷ ${k} = ${n/k} crates in ${tm} minutes.`,`${m2} machines: ${n/k*m2} in ${tm} min. ${s} min is ${s/tm} lots: ${n/k*m2} × ${s/tm} = ${out}.`]}]}}}
+function cpSpeed(){for(let t=0;t<200;t++){const s=20+5*rnd(13),h=1+rnd(4),d=s*h,d2=s*(1+rnd(5))/2,m2=d2/s*60,t1=1+rnd(3),t2=1+rnd(3),v1=30+10*rnd(5),v2=30+10*rnd(5),avg=(v1*t1+v2*t2)/(t1+t2);if(m2%1||avg%1||v1===v2)continue;
+  return {title:"The getaway",intro:`<p>Speed = distance ÷ time.</p>`,parts:[
+   {m:1,q:`(a) A van travels ${d} km in ${h} hour${h>1?"s":""}. What is its speed in km/h?`,a:String(s),solve:[`${d} ÷ ${h} = ${s} km/h.`]},
+   {m:1,q:`(b) At the same speed, how many minutes does it take to travel ${d2} km?`,a:String(m2),solve:[`Time = ${d2} ÷ ${s} = ${d2/s} hours = ${m2} minutes.`]},
+   {m:2,q:`(c) A car drives for ${t1} hour${t1>1?"s":""} at ${v1} km/h, then ${t2} hour${t2>1?"s":""} at ${v2} km/h. What is its average speed in km/h?`,a:String(avg),solve:[`Distance: ${v1} × ${t1} + ${v2} × ${t2} = ${v1*t1+v2*t2} km.`,`Average = total distance ÷ total time = ${v1*t1+v2*t2} ÷ ${t1+t2} = ${avg} km/h (not the average of the two speeds!).`]}]}}}
+function cpMap(){const d=[2,3,4,5,6,10][rnd(6)],L=d*(6+rnd(15)),P=20+rnd(41),g=[20,25,30,40,50][rnd(5)],n=5+rnd(4);let sum=(n-2)*180,ang=[],left=sum;for(let i=0;i<n-1;i++){const x=90+rnd(60);ang.push(x);left-=x}if(left<=30||left>=180||(P*g)%100)return cpMap();
+  return {title:"The Map Room",intro:"<p>Draw it small first.</p>",parts:[
+   {m:1,q:`(a) A straight fence is ${L} m long, with a post at each end and a post every ${d} m. How many posts are there?`,a:String(L/d+1),solve:[`Gaps: ${L} ÷ ${d} = ${L/d}. Posts = gaps + 1 = ${L/d+1}.`]},
+   {m:2,q:`(b) A cyclist passes ${P} poles, ${g} m apart, starting and ending halfway between poles. How far does she ride, in km?`,a:String(P*g/1000),solve:[`Half a gap at each end makes one more gap: ${P} poles → ${P} gaps.`,`${P} × ${g} = ${P*g} m = ${P*g/1000} km.`]},
+   {m:2,q:`(c) A shape with ${n} sides has ${n-1} angles of ${ang.join("°, ")}°. What is the last angle?`,a:String(left),solve:[`${n} sides → ${n-2} triangles → ${sum}°.`,`${sum} − ${sum-left} = ${left}°.`]}]}}
+const CP_GEN={coins:cpCoins,venn:cpVenn,painted:cpPainted,tower:cpTower,station:ppTimetable,codes:cpCodes,shop:cpShop,column:cpColumn,trick:cpTrick,speed:cpSpeed,maproom:()=>rnd(2)?cpMap():ppSurface(),pattern:()=>PAPER_GEN.pattern(),pyramid:paperPyramid,backwards:paperOp,units:paperUnits};
+const CHIEF_KEYS=["caught8","caught9","caught10","caught11","caught12"];
+const isChief=m=>CHIEF_KEYS.includes(m.key);
+const l3done=id=>lvPts(caseById(id),3)>=10;
+const warrantOk=m=>!!(progress.warrant||{})[m.key];
+const closingRec=m=>(progress.closing||{})[m.key]||null;
+function chapterStage(m){if(warrantOk(m))return "locked";const named=!!progress[m.key],l3=m.cases.every(l3done),cp=closingRec(m),pass=!!(cp&&cp.pass);
+  if(solvedAll(m)&&!named)return "name";if(!l3)return "level3";if(!pass)return "paper";if(!named)return "name";return "chief"}
+let mockTimer=null;
+function startMock(){const P=shuffle(ALL_PAPERS.slice());const pick=[];for(const x of P){if(pick.length===5)break;if(!pick.some(y=>y.n===x.n))pick.push(x)}
+  const Q=pick.map(x=>{const Pp=x.g();Pp.parts.forEach(p=>{p.v=""});return {id:x.id,P:Pp}});state={view:"closing",mock:true,Q,done:false,end:Date.now()+40*60000};
+  clearInterval(mockTimer);mockTimer=setInterval(()=>{if(state.view!=="closing"||!state.mock||state.done){clearInterval(mockTimer);return}const left=Math.max(0,state.end-Date.now()),el=document.getElementById("mkclock");if(el){el.textContent=fmtT(left);el.classList.toggle("low",left<5*60000)}if(!left){const h=document.getElementById("handin");if(h){h.dataset.sure="1";h.click()}}},500);render()}
+function startClosing(mi){const m=MYSTERIES[mi];const Q=m.cases.map(id=>{const P=CP_GEN[id]();P.parts.forEach(p=>{p.v=""});return {id,P}});state={view:"closing",mi,Q,done:false};render()}
+function closingView(){const st=state,m=st.mock?{title:"Mock Section B",key:"mock"}:MYSTERIES[st.mi];const tot=st.Q.reduce((s,x)=>s+x.P.parts.reduce((t,p)=>t+p.m,0),0);
+  const partsHTML=(x,qi)=>x.P.parts.map((p,pi)=>{const ok=st.done&&markOf(p)===p.m;
+    const mv=sbMove(p,pi,x.P.parts.length);
+    return `<div class="ppart card ${st.done?(ok?"pgood":"pbad"):""}">${sbStrip(mv)}<div class="row" style="justify-content:space-between"><b>${p.q}</b><span class="freqb">[${p.m} mark${p.m>1?"s":""}]${st.done?` · ${ok?p.m:0}/${p.m}`:""}</span></div>
+      ${p.choice?`<div class="opts">${p.choice.map((o,k)=>`<button class="opt ${String(k)===p.v?"picked":""} ${st.done&&k===p.a?"right":""}" data-cc="${qi}:${pi}:${k}" ${st.done?"disabled":""}><b>${L[k]}</b><span>${esc(o)}</span></button>`).join("")}</div>`
+        :`<input class="cpin" data-cp="${qi}:${pi}" value="${esc(p.v||"")}" ${st.done?"disabled":""} autocomplete="off" placeholder="Your answer" aria-label="Answer">`}
+      ${st.done&&!ok?`<div class="fb bad"><strong>Answer: ${esc(p.choice?L[p.a]+" — "+p.choice[p.a]:p.a)}</strong><div class="solved"><p class="label">🕵️ Case solved · 🔍 ${sbLabel(mv)}</p><ol>${p.solve.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div></div>`:""}</div>`}).join("");
+  const markOf=p=>p.choice?(String(p.a)===p.v?p.m:0):(ansMatch(p.v||"",p.a,p.q)?p.m:0);
+  const got=st.done?st.Q.reduce((s,x)=>s+x.P.parts.reduce((t,p)=>t+markOf(p),0),0):0,pct=Math.round(got/tot*100);
+  app.innerHTML=`<div class="row" style="justify-content:space-between"><button class="btn ghost" id="back">← All cases</button>${st.mock&&!st.done?`<span class="clock" id="mkclock">${fmtT(st.end-Date.now())}</span>`:""}</div>
+  <section class="card"><p class="label">📄 ${st.mock?"Mock Section B · 40 minutes":"Closing paper · "+esc(m.title)}</p><h2>${st.done?`${got} / ${tot} marks (${pct}%)`:st.mock?`${tot} marks`:`${tot} marks · pass mark 80%`}</h2>
+   <p class="hint">Like Section B: no options, no clues. <b>Write every step on paper</b>, then type your answers and hand in. Chief Inspector Hawk will check your paper: “No working, no case.”</p>${SB_LINK}
+   ${st.done&&st.mock?`<div class="fb ${pct>=80?"good":"bad"}"><strong>${pct>=80?"Excellent: exam ready! 🎉":"Good practice!"}</strong><p>Read the steps for any part you missed. Best so far: ${(progress.mock||{}).best||0}%.</p><button class="btn" id="mkagain">📄 New mock</button></div>`:""}
+   ${st.done&&!st.mock?(pct>=80?`<div class="fb good"><strong>Passed! 🎉</strong><p>Now take your paper to Chief Inspector Hawk for the arrest warrant.</p><button class="btn" id="tochief">🚔 Present to the Chief</button></div>`:`<div class="fb bad"><strong>Not quite 80% yet.</strong><p>Read the steps for the ones you missed, then try a new closing paper.</p><button class="btn" id="cpagain">📄 New closing paper</button></div>`):""}</section>
+  ${st.Q.map((x,qi)=>`<section class="card"><p class="label">Question ${qi+1} · ${esc(caseById(x.id).title)}</p><h3>${esc(x.P.title)}</h3>${x.P.intro}${partsHTML(x,qi)}</section>`).join("")}
+  ${st.done?"":`<section class="card"><p class="small">✏️ No working = no marks for a wrong answer.</p><button class="btn" id="handin">Hand in my paper</button> <span class="small" id="himsg"></span></section>`}`;
+  back();
+  app.querySelectorAll("[data-cp]").forEach(i=>i.oninput=()=>{const [a,b]=i.dataset.cp.split(":").map(Number);st.Q[a].P.parts[b].v=i.value});
+  app.querySelectorAll("[data-cc]").forEach(btn=>btn.onclick=()=>{const [a,b,k]=btn.dataset.cc.split(":");st.Q[+a].P.parts[+b].v=k;render(true)});
+  const hi=document.getElementById("handin");if(hi)hi.onclick=()=>{const blank=st.Q.some(x=>x.P.parts.some(p=>!String(p.v||"").trim()));const msg=document.getElementById("himsg");
+    if(blank&&!hi.dataset.sure){hi.dataset.sure="1";msg.textContent="Some answers are blank. Never leave it blank! Tap again to hand in anyway.";return}
+    st.done=true;const g=st.Q.reduce((s,x)=>s+x.P.parts.reduce((t,p)=>t+markOf(p),0),0),pc=Math.round(g/tot*100);
+    if(st.mock){clearInterval(mockTimer);const mk=progress.mock||{};progress.mock={best:Math.max(mk.best||0,pc),n:(mk.n||0)+1,last:pc};save();if(pc>=80)confetti();render();window.scrollTo(0,0);return}
+    progress.closing=progress.closing||{};const pr=progress.closing[m.key]||{};
+    const items=st.Q.flatMap((x,qi)=>x.P.parts.map((p,pi)=>({n:`Q${qi+1}${"abcd"[pi]}`,c:caseById(x.id).title,q:fbStrip(p.q).slice(0,160),a:p.choice?L[p.a]:p.a,you:p.choice?(p.v===""?"":L[+p.v]):p.v,got:markOf(p),m:p.m})));
+    progress.closing[m.key]={best:Math.max(pr.best||0,pc),pass:!!(pr.pass||pc>=80),last:{t:new Date().toISOString().slice(0,16).replace("T"," "),got:g,of:tot,pct:pc,items,sent:false}};
+    if(pc>=80&&!pr.pass)progress.closing[m.key].passT=progress.closing[m.key].last.t;save();if(pc>=80)confetti();render();window.scrollTo(0,0)};
+  const tc=document.getElementById("tochief");if(tc)tc.onclick=()=>{state={view:"chief",mi:st.mi};render()};
+  const mka=document.getElementById("mkagain");if(mka)mka.onclick=startMock;wireSbHelp();
+  const ag=document.getElementById("cpagain");if(ag)ag.onclick=()=>startClosing(st.mi)}
+function chiefView(){const st=state,m=MYSTERIES[st.mi],cp=closingRec(m),last=cp&&cp.last;const named=!!progress[m.key];
+  app.innerHTML=`<div class="row"><button class="btn ghost" id="back">← All cases</button></div>
+  <section class="card chief"><p class="label">🚔 Chief Inspector Juniper Hawk</p><h2>Arrest warrant: ${esc(m.title.replace(/^Strangaria \d: /,""))}</h2>
+   <p><i>“No working, no case. Show me every step, Detective.”</i></p>
+   ${warrantOk(m)?`<div class="fb good"><strong>Warrant signed 🏆</strong><p>The thief is locked up. Brilliant detective work!</p></div>`:""}
+   ${!named?`<div class="fb bad"><strong>Name the thief first!</strong><p>Go back and accuse the right suspect, then come back for the warrant.</p></div>`:""}
+   ${last?`<p class="small"><b>Case reference:</b> ${esc(m.title)} · closing paper ${last.t} · ${last.got}/${last.of} (${last.pct}%) · ${esc(playerName||"Detective")}</p>
+   <table class="cptab"><tr><th>Q</th><th>Case</th><th>Right answer</th><th>Greta's answer</th><th>Marks</th></tr>${last.items.map(it=>`<tr><td>${esc(it.n)}</td><td>${esc(it.c)}</td><td>${esc(it.a)}</td><td>${esc(it.you||"–")}</td><td>${it.got}/${it.m}</td></tr>`).join("")}</table>`:`<p>No closing paper yet.</p>`}
+   ${cp&&cp.sentBack?`<div class="fb bad"><strong>Sent back by the Chief</strong><p>${esc(cp.sentBack)}</p></div>`:""}
+  </section>
+  ${!warrantOk(m)&&named&&cp&&cp.pass?`<section class="card"><p class="label">For the Chief (grown-up)</p>
+   <p class="hint">Check her paper: is every step written down for each answer? Then photograph the paper next to this screen and send it to Claude for a method check.</p>
+   <form class="namebox" id="chform"><input id="chpin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN" aria-label="PIN"></form>
+   <input id="chnote" maxlength="200" placeholder="If sending back: what's missing? (e.g. Q2b working)" aria-label="Note" style="width:100%;margin:8px 0">
+   <div class="row"><button class="btn" id="chsign">✅ Sign the warrant</button><button class="btn ghost" id="chback">⚠️ Send back</button><span class="small" id="chmsg"></span></div></section>`:""}`;
+  back();const sg=document.getElementById("chsign");if(!sg)return;const msg=document.getElementById("chmsg");
+  const pinOk=()=>{if(document.getElementById("chpin").value!==focusPin()){msg.textContent="That PIN isn't right.";return false}return true};
+  document.getElementById("chform").onsubmit=e=>e.preventDefault();
+  sg.onclick=()=>{if(!pinOk())return;progress.warrant=progress.warrant||{};progress.warrant[m.key]=true;delete cp.sentBack;save();confetti();setTimeout(confetti,400);chime(true);render()};
+  document.getElementById("chback").onclick=()=>{if(!pinOk())return;cp.sentBack=(document.getElementById("chnote").value.trim()||"Some working is missing. Write every step, then present your paper again.");save();render()}}
+
+/* ----- 🔍 The Section B method: Small cases → Pattern → Why → Use it ----- */
+const SB_MOVES=[["small","1 Small cases","Work out the first few lines or fill in the table."],["pattern","2 Pattern","What changes each time? Find the rule."],["why","3 Why","Give a reason that is ALWAYS true."],["use","4 Use it","Use the rule on a big number, and use your earlier answers."]];
+function sbMove(p,i,n){if(p.mv)return p.mv;if(p.choice)return "why";const q=String(p.q).replace(/<[^>]+>/g," ");
+  if(/use your answer|use (this|it|the square|the method|a similar|o_|o<)|without dividing|without|adapt|row 100|remainder when .*(20|50|100)|for \d{2,} |for 40|\b(4|5|6)\d{2,}\b|given|told that/i.test(q))return "use";
+  if(i===0)return "small";if(/rule|pattern|continue|next|how many .* for/i.test(q))return "pattern";return i>=n-1?"use":"pattern"}
+function sbStrip(mv){return `<div class="sbstrip" aria-label="Section B method">${SB_MOVES.map(([k,l])=>`<span class="${k===mv?"on":""}">${l}</span>`).join("")}</div>`}
+const sbLabel=mv=>(SB_MOVES.find(m=>m[0]===mv)||SB_MOVES[1])[1].replace(/^\d /,"");
+function sbCardView(){const st=state,k=st.k||0;const S=[
+  ["small","Small cases","Mila adds odd numbers: 1 = 1, 1 + 3 = 4, 1 + 3 + 5 = 9. Work out the next lines yourself: 1 + 3 + 5 + 7 = 16, then 25, then 36. Never skip this step: it shows you the pattern."],
+  ["pattern","Pattern","Look at the answers: 1, 4, 9, 16, 25, 36. They are the square numbers! Adding the first n odd numbers makes n²."],
+  ["why","Why","Why is it always true? Each new odd number adds an L-shape around the square: a 3 × 3 square plus 7 more dots makes a 4 × 4 square. A reason must work for EVERY line, not just the ones you tried."],
+  ["use","Use it","Now use the rule on a big case: 1 + 3 + … + 39 has 20 odd numbers, so it makes 20² = 400. And the line with 169 at the centre: 169 = 13², so it adds the first 13 odd numbers, ending with 25. Later parts of a question usually need your earlier answers!"]];
+  const [mv,t,txt]=S[k];
+  app.innerHTML=`<div class="row"><button class="btn ghost" id="sbback">← Back</button></div><section class="card"><p class="label">🦉 How to crack a Section B question · step ${k+1} of 4</p>${sbStrip(mv)}<h2>${t}</h2><p>${txt}</p>
+   <div class="row"><button class="btn ghost" id="sbprev" ${k?"":"disabled"}>◀ Back</button><button class="btn" id="sbnext">${k<3?"Next ▶":"Got it ✓"}</button></div>
+   <p class="hint">Every long question follows these 4 moves. The strip at the top of each part shows which move you're on.</p></section>`;
+  const ret=st.ret;document.getElementById("sbback").onclick=()=>{state=ret;render()};
+  document.getElementById("sbprev").onclick=()=>{state.k=k-1;render(true)};document.getElementById("sbnext").onclick=()=>{if(k<3){state.k=k+1;render(true)}else{state=ret;render()}}}
+const SB_LINK=`<p class="hint">Long question? Use the 4 moves: Small cases → Pattern → Why → Use it. <button class="linkbtn" data-sbhelp="1">🦉 Show me the method</button></p>`;
+function wireSbHelp(){app.querySelectorAll("[data-sbhelp]").forEach(b=>b.onclick=()=>{const ret=Object.assign({},state);state={view:"sbcard",k:0,ret};render()})}
 
 /* ----- puzzle ----- */
 function npIndex(p){if(!p.board||p.board.type==="grid")return -1;return p.opts.findIndex(o=>/not possible to tell/i.test(o))}
@@ -4151,6 +4730,7 @@ function next(){
   lv[state.level]=Math.max(lv[state.level]||0,state.pts);
   state.firstSolve=!prev;
   progress[c.id]={best:Math.max(score,prev?prev.best||0:0),points:lv[1]||0,lv};
+  if(state.level===3)trainTick("case",c.id);
   state.newLevel=unlockedLevel(c)>before?unlockedLevel(c):0;
   if(FOCUS_IDS.includes(c.id)){progress.focusLog=progress.focusLog||{};progress.focusLog[today()]=(progress.focusLog[today()]||0)+1}
   save(); clearRun(); confetti(); chime(true);
@@ -4190,7 +4770,7 @@ function accuse(){
         <span class="chips">${m.traits.map(([k,y,nn])=>`<span class="chip">${p[k]?y:nn}</span>`).join("")}</span>
         ${out?`<span class="stamp">ALIBI</span>`:""}${win?`<span class="stamp">GUILTY</span>`:""}</button>`}).join("")}</div>
     ${state.msg?`<div class="fb bad"><strong>Not them!</strong><p>${esc(state.msg)}</p></div>`:""}
-    ${caught?`<div class="fb good"><strong>Case closed!</strong><p>${esc(m.win)}</p></div>`:""}
+    ${caught?`<div class="fb good"><strong>${isChief(m)&&!warrantOk(m)?"Thief found!":"Case closed!"}</strong><p>${esc(m.win)}</p>${isChief(m)&&!warrantOk(m)?`<p><b>🚔 To lock them up:</b> reach 10+ at Level 3 in every case of this chapter, pass the closing paper (80%) and show your working to Chief Inspector Hawk.</p>`:""}</div>`:""}
   </section>`;
   back();
   app.querySelectorAll(".suspect").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
@@ -4255,8 +4835,12 @@ function examSetupView(){
     <div class="levels">${[2,3].map(l=>`<button class="lvbtn ${state.exL===l?"on":""}" data-l="${l}"><b>${LEVELS[l].tag}</b><span>${LEVELS[l].name}</span><small>${l===3?"Real exam difficulty":"A good place to start"}</small></button>`).join("")}</div>
     ${focusOn()&&!focusDone()?`<p class="hint">🎯 Focus mode is on, so the questions all come from your focus cases.</p>`:`<label class="tick"><input type="checkbox" id="exm" ${state.exMaths?"checked":""}> Include maths questions</label>`}
     <div class="row"><button class="btn" id="exgo">⏱️ Start the exam</button></div>
-  </section>`;
+  </section>
+  <section class="card"><p class="label">📄 Mock Section B</p><h3>Like the real Paper 2: 5 long questions, 40 minutes</h3>
+    <p class="hint">Five different Section B questions picked at random, all written answers, marks for every part. Write every step on paper.${(progress.mock||{}).best!=null?` Best: ${progress.mock.best}%.`:""}</p>
+    <div class="row"><button class="btn" id="mockgo">📄 Start the mock</button></div></section>`;
   back();
+  document.getElementById("mockgo").onclick=startMock;
   app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{state.exN=+b.dataset.n;render(true)});
   app.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{state.exL=+b.dataset.l;render(true)});
   const exm=document.getElementById("exm"); if(exm) exm.onchange=e=>{state.exMaths=e.target.checked};
@@ -4414,6 +4998,7 @@ function trophies(){
    ["🎩","Trick spotter","12+ at Level 2 in the Trick Room",lvPts(caseById("trick"),2)>=12],
    ["🏎️","Speed star","12+ at Level 2 in the Speed Lab",lvPts(caseById("speed"),2)>=12],
    ["🧭","Map reader","12+ at Level 2 in the Map Room",lvPts(caseById("maproom"),2)>=12],
+   ["🚔","Warrant signed","Lock up a Strangaria thief with Chief Inspector Hawk's warrant",Object.values(progress.warrant||{}).some(Boolean)],
    ["⏰","Time keeper","5/5 in the Time Sprint on three different days",timeKeeper()],
    ["📄","Paper perfect","Full marks on a Paper mode question",Object.values(progress.paper||{}).some(p=>p.full)],
    ["✏️","Never leave it blank","Answer a Level 3 question after using a hint",!!progress.noBlank],
@@ -4466,20 +5051,20 @@ function achievementsView(){
 
 /* ----- Focus mode: chosen target cases first (parent PIN) ----- */
 const FOCUS=[
- {id:"pattern",lvl:2,need:10,why:"In 5/5 SPGS papers: odd numbers make squares; remainders"},
- {id:"station",lvl:2,need:10,why:"In 5/5 papers: draw a timeline, stop at every o'clock and midnight"},
- {id:"shop",lvl:2,need:10,why:"In 5/5 papers: word problems, two lists, pairs of ages"},
- {id:"codes",lvl:2,need:10,why:"In 4/5 papers: letters and symbols stand for numbers"},
- {id:"column",lvl:2,need:10,why:"In 4/5 papers: no-calculator multiplication"},
- {id:"painted",lvl:2,need:10,why:"In 4/5 papers: surface area, area, perimeter, cubes"},
- {id:"venn",lvl:2,need:10,why:"In 3/5 papers: both and neither"},
- {id:"tower",lvl:2,need:10,why:"In 3/5 papers: above − neighbour"},
- {id:"pyramid",lvl:2,need:10,why:"In 3/5 papers: altogether = every layer"},
- {id:"units",lvl:2,need:10,why:"In 3/5 papers: convert to the smallest unit first"},
- {id:"backwards",lvl:2,need:10,why:"In 3/5 papers: undo the steps in reverse"},
- {id:"coins",lvl:2,need:10,why:"In 2/5 papers: column method"},
- {id:"speed",lvl:2,need:10,why:"Rates and conversions"},
- {id:"trick",lvl:2,need:10,why:"Trick questions: rates and packing"}
+ {id:"pattern",lvl:3,need:10,why:"In 5/5 SPGS papers: odd numbers make squares; remainders"},
+ {id:"station",lvl:3,need:10,why:"In 5/5 papers: draw a timeline, stop at every o'clock and midnight"},
+ {id:"shop",lvl:3,need:10,why:"In 5/5 papers: word problems, two lists, pairs of ages"},
+ {id:"codes",lvl:3,need:10,why:"In 4/5 papers: letters and symbols stand for numbers"},
+ {id:"column",lvl:3,need:10,why:"In 4/5 papers: no-calculator multiplication"},
+ {id:"painted",lvl:3,need:10,why:"In 4/5 papers: surface area, area, perimeter, cubes"},
+ {id:"venn",lvl:3,need:10,why:"In 3/5 papers: both and neither"},
+ {id:"tower",lvl:3,need:10,why:"In 3/5 papers: above − neighbour"},
+ {id:"pyramid",lvl:3,need:10,why:"In 3/5 papers: altogether = every layer"},
+ {id:"units",lvl:3,need:10,why:"In 3/5 papers: convert to the smallest unit first"},
+ {id:"backwards",lvl:3,need:10,why:"In 3/5 papers: undo the steps in reverse"},
+ {id:"coins",lvl:3,need:10,why:"In 2/5 papers: column method"},
+ {id:"speed",lvl:3,need:10,why:"Rates and conversions"},
+ {id:"trick",lvl:3,need:10,why:"Trick questions: rates and packing"}
 ];
 /* earlier focus targets (logic, arguments, truth): liars L3, logic L3, args L2, court L1, flaws L1, quest L2, tense L2, digits L2 */
 const FOCUS_IDS=FOCUS.map(f=>f.id);
@@ -4494,28 +5079,39 @@ const focusToday=()=>((progress.focusLog||{})[today()]||0);
 /* ----- 🗺️ Mission board: Focus targets and mysteries in ONE place (Focus mode on) ----- */
 function missionBoardHTML(){
   const met=FOCUS.filter(fMet).length,next=FOCUS.find(f=>!fMet(f));
-  const fm=MYSTERIES.map((m,mi)=>({m,mi,fi:Math.min(...m.cases.map(id=>{const k=FOCUS_IDS.indexOf(id);return k<0?99:k}))})).filter(x=>x.fi<99).sort((a,b)=>{const r=x=>solvedAll(x.m)&&!progress[x.m.key]?0:progress[x.m.key]?2:1;return r(a)-r(b)||a.fi-b.fi});
-  const caught=fm.filter(x=>progress[x.m.key]).length;
+  const fm=MYSTERIES.map((m,mi)=>({m,mi,fi:Math.min(...m.cases.map(id=>{const k=FOCUS_IDS.indexOf(id);return k<0?99:k}))})).filter(x=>x.fi<99).sort((a,b)=>a.fi-b.fi);
+  const caught=fm.filter(x=>warrantOk(x.m)).length;
   const row=(id,i)=>{const c=caseById(id),f=FOCUS.find(x=>x.id===id),ul=unlockedLevel(c),ci=CASES.indexOf(c);
-    if(!f){const ev=!!progress[id];return `<li class="brow"><button class="btitle" data-i="${ci}" aria-label="Open ${esc(c.title)}"><span class="bico">⭐</span><span><b>${esc(c.title)}</b><small>New case · no target yet · ${ev?"🔎 Evidence "+(i+1)+" found":"🔒 Evidence "+(i+1)}</small></span></button><button class="btn ghost mini" data-play="${ci}">Play L${ul}</button></li>`}
+    if(!f){const ev=!!progress[id];return `<li class="brow"><button class="btitle" data-i="${ci}" aria-label="Open ${esc(c.title)}"><span class="bico">⭐</span><span><b>${esc(c.title)}</b><small>New case · Level 3 best: ${lvPts(c,3)}/10 · ${ev?"🔎 Evidence "+(i+1)+" found":"🔒 Evidence "+(i+1)}</small></span></button><button class="btn ghost mini" data-play="${ci}">Play L${ul}</button></li>`}
     const pts=lvPts(c,f.lvl),ok=fMet(f),pct=Math.min(100,Math.round(pts/f.need*100)),ev=!!progress[id];
     return `<li class="brow ${ok?"done":""} ${next===f?"cur":""}">
       <button class="btitle" data-i="${ci}" aria-label="Open ${esc(c.title)}"><span class="bico">${ok?"✅":next===f?"▶️":"○"}</span><span><b>${esc(c.title)}</b>
-        <small>${ok?`Level 2 best: ${pts} · target hit`:`Level 2 best: ${pts}/${f.need}${ul<f.lvl?" · Level 2 opens at 10+ on Level 1":""}`} · ${ev?"🔎 Evidence "+(i+1)+" found":"🔒 Evidence "+(i+1)}</small>
+        <small>${ok?`Level ${f.lvl} best: ${pts} · target hit`:`Level ${f.lvl} best: ${pts}/${f.need}${ul<f.lvl?` · Level ${ul+1} opens at 10+ on Level ${ul}`:""}`} · ${ev?"🔎 Evidence "+(i+1)+" found":"🔒 Evidence "+(i+1)}</small>
         <span class="tprog"><span style="width:${pct}%"></span></span></span></button>
       ${ok?"":`<button class="btn ${next===f?"":"ghost"} mini" data-fgo="${id}">Play L${Math.min(f.lvl,ul)}</button>`}</li>`};
-  const chap=({m,mi})=>{const cs=m.cases,got=cs.filter(id=>progress[id]).length,done=!!progress[m.key],ready=solvedAll(m)&&!done;
+  const chap=({m,mi})=>{const cs=m.cases,got=cs.filter(id=>progress[id]).length,g=chapterStage(m),done=g==="locked",named=!!progress[m.key],l3=cs.filter(l3done).length,cp=closingRec(m);
+    const act=g==="name"&&solvedAll(m)?`<button class="btn mini" data-acc="${mi}">Name the thief!</button>`:g==="paper"?`<button class="btn mini" data-close="${mi}">📄 Closing paper</button>`:g==="chief"?`<button class="btn mini" data-chief="${mi}">🚔 Present to the Chief</button>`:done?`<button class="btn ghost mini" data-chief="${mi}">🏆 Warrant</button>`:"";
+    const ready=act&&!done;
     return `<section class="chap ${done?"caught":""} ${ready?"ready":""}">
-      <div class="chead"><div><b>🕵️ ${esc(m.title)}</b><small>${done?"Thief caught 🏆":ready?"All the evidence is in!":`${got} of ${cs.length} pieces of evidence`}</small></div>
-        ${ready?`<button class="btn mini" data-acc="${mi}">Name the thief!</button>`:done?`<button class="btn ghost mini" data-acc="${mi}">See the thief</button>`:""}</div>
+      <div class="chead"><div><b>🕵️ ${esc(m.title)}</b><small>${done?"Thief locked up by Chief Inspector Hawk 🏆":g==="chief"?(cp&&cp.sentBack?"⚠️ Sent back by the Chief: "+esc(cp.sentBack):"Paper passed: show your working to the Chief!"):g==="paper"?"All Level 3 targets hit: sit the closing paper (80% to pass)":g==="name"&&solvedAll(m)?"All the evidence is in!":`${got}/${cs.length} evidence${named?" · thief named ✓":""}`}</small></div>${act}</div>
+      <div class="steps4"><span class="${got===cs.length?"on":""}">🔎 Evidence ${got}/${cs.length}</span><span class="${named?"on":""}">🕵️ Thief ${named?"✓":"?"}</span><span class="${l3===cs.length?"on":""}">🎯 Level 3 ${l3}/${cs.length}</span><span class="${cp&&cp.pass?"on":""}">📄 Paper ${cp?cp.best+"%":"–"}</span><span class="${done?"on":""}">🚔 Warrant ${done?"✓":"–"}</span></div>
       <details class="cstory"><summary>Read the story and evidence</summary><p>${esc(m.intro)}</p>
         ${cs.map((id,i)=>`<p class="small"><b>Evidence ${i+1}:</b> ${progress[id]?esc(caseById(id).evidence):"🔒 Play "+esc(caseById(id).title)+" to unlock"}</p>`).join("")}</details>
       <ol class="mlist">${cs.map(row).join("")}</ol></section>`};
   return `<section class="card board"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><p class="label">🎯 Focus mode · St Paul's Girls' maths</p>
       <h3>${focusDone()?"All targets hit: every case is unlocked! 🏆":`${met} of ${FOCUS.length} targets · ${caught} of ${fm.length} thieves caught`}</h3></div>
-      ${next?`<button class="btn" data-fgo="${next.id}">▶ Next round</button>`:""}</div>
-    <p class="hint">Each round counts twice: it moves you towards the <b>target (10+ at Level 2)</b> AND unlocks <b>evidence</b> for the mystery. Today: <b>${focusToday()}</b> round${focusToday()===1?"":"s"} ${focusToday()>=2?"✅":"· aim for 2"}. Tap a case name for its briefing, walkthrough${""} and 📄 Paper mode.</p>
+      </div>
+    ${(()=>{const ns=nextStepHTML(fm);return ns?`<div class="nextstep"><span><span class="label">Your next step</span><br>${ns[0]}</span><button class="btn" ${ns[1]}>${ns[2]}</button></div>`:""})()}
+    <p class="hint">Each round counts twice: it moves you towards the <b>target (10+ at Level 3)</b> AND unlocks <b>evidence</b> for the mystery. To lock a thief up: name them, reach 10+ at Level 3 in every case of the chapter, pass the 📄 closing paper (80%) and show your working to 🚔 Chief Inspector Hawk. Today: <b>${focusToday()}</b> round${focusToday()===1?"":"s"} ${focusToday()>=2?"✅":"· aim for 2"}. Tap a case name for its briefing, walkthrough${""} and 📄 Paper mode.</p>
     ${fm.map(chap).join("")}</section>`}
+function nextStepHTML(fm){
+  for(const {m,mi} of fm){const g=chapterStage(m);
+    if(g==="name"&&solvedAll(m))return [`🕵️ You have all the evidence for <b>${esc(m.title)}</b>. Name the thief!`,`data-acc="${mi}"`,"Name the thief"];
+    if(g==="paper")return [`📄 The closing paper for <b>${esc(m.title)}</b> is ready.`,`data-close="${mi}"`,"Start the paper"];
+    if(g==="chief")return [`🚔 Show your working to Chief Inspector Hawk for <b>${esc(m.title)}</b>.`,`data-chief="${mi}"`,"Present it"]}
+  for(const {m} of fm){if(chapterStage(m)==="locked")continue;const id=m.cases.find(x=>!l3done(x));if(!id)continue;const c=caseById(id),ul=unlockedLevel(c);
+    return [`▶ <b>${esc(c.title)}</b>: ${ul<3?`score 10+ at Level ${ul} to open Level ${ul+1}`:"get 10+ at Level 3"} (${esc(m.title.replace(/^Strangaria \d: /,""))}).`,`data-play="${CASES.indexOf(c)}"`,`Play Level ${ul}`]}
+  return null}
 function otherFilesHTML(mysteryFn){const rest=MYSTERIES.map((m,mi)=>({m,mi})).filter(({m})=>!m.cases.some(id=>FOCUS_IDS.includes(id)));if(!rest.length)return "";
   return `<details class="card others"><summary><b>📁 Other case files</b> <span class="hint">(${rest.length} mysteries · ${focusDone()?"open":"locked until all the targets are hit"})</span></summary>${rest.map(({m,mi})=>mysteryFn(m,mi)).join("")}</details>`}
 
@@ -5093,7 +5689,7 @@ TUT.speed={title:"How to crack speed and rates",steps:[
  {say:"REAL-PAPER TOWER: the clues are spread over different rows. First fill in every block you can. Which bottom block can you find straight away?",puzzle:towerHTML(R,kn,"2,2"),ask:["Bottom block 1: 9 − 5 = 4","Bottom block 1: 9 + 5 = 14","You can't find any"],a:0,no:[null,"Going DOWN: subtract the neighbour.","Look for a block with the block above AND one neighbour known: 9 sits on 5 and the ? next to it."],ok:"4. And bottom block 5 = 4 − 2 = 2. Now you're stuck."},
  {say:"Stuck? Put a letter on the smallest unknown: x = bottom block 3. Then row 2 has x + 5 and x + 2. They sit under the 21, so (x + 5) + (x + 2) = 21. What is x?",ask:["7 (2x + 7 = 21)","14","21"],a:0,no:[null,"2x + 7 = 21, so 2x = 14 and x = 7. Don't stop at 2x!","21 is the block above, not x."],ok:"x = 7. Now fill in the rest: row 2 is 9, 12, 9, 4 and row 3 is 21, 21, 13. Check the top: 42 + 34 = 76 ✓."});
 })();
-REMEMBER.shop.lines.push("Chained clues (A has 3 fewer than B…): put x on the one EVERY clue mentions.","Shared total with “more than”: take all the extras away, then share equally.","Fraction changes: the change in the fraction = the items that changed. That fraction of the total = that number.","Price and change: find ONE first, multiply, add, then take from the money paid.");
+REMEMBER.shop.lines.push("Average: total = average × how many. Take away what you know, then share.","Equal numbers of coins: make groups of one of each coin.","Packs: round UP (a part-pack is still a whole pack).","Fraction of a whole: find ONE part first, then the whole.","Chained clues (A has 3 fewer than B…): put x on the one EVERY clue mentions.","Shared total with “more than”: take all the extras away, then share equally.","Fraction changes: the change in the fraction = the items that changed. That fraction of the total = that number.","Price and change: find ONE first, multiply, add, then take from the money paid.");
 
 /* ----- The Map Room: Remember card and walkthrough ----- */
 REMEMBER.maproom={title:"The Map Room",lines:["Posts and gaps: draw it SMALL (3 posts). Straight line: gaps = posts − 1. Circle: gaps = posts.","Half a gap at the start and the end = one more whole gap.","Triangle 180° · straight line 180° · around a point 360°.","Parallel lines: Z-angles are equal; C-angles add to 180°. That's why a triangle adds to 180°.","n sides → (n − 2) triangles → (n − 2) × 180°. Regular shape: ÷ n for each angle.","Routes: list them in an organised way, write each length, compare. Fewest roads ≠ shortest.","Counting: fix the first choice, then the next. Multiply. Pairs where order doesn't matter: halve. BETWEEN: check the ends."]};
